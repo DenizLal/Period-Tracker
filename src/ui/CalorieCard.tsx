@@ -6,7 +6,7 @@ import Svg, { Circle } from 'react-native-svg';
 import type { ISODate } from '../lib/dates';
 import { useNutritionDay } from '../state/useNutrition';
 import { Button, Card } from './components';
-import { useTheme } from './theme';
+import { useCardTheme } from './theme';
 
 const SIZE = 132;
 const STROKE = 11;
@@ -14,7 +14,7 @@ const R = (SIZE - STROKE) / 2;
 const CIRC = 2 * Math.PI * R;
 
 function Bar({ label, value, goal, color }: { label: string; value: number; goal: number; color: string }) {
-  const t = useTheme();
+  const t = useCardTheme();
   const pct = goal ? Math.min(1, value / goal) : 0;
   return (
     <View style={{ flex: 1, gap: 4 }}>
@@ -31,7 +31,7 @@ function Bar({ label, value, goal, color }: { label: string; value: number; goal
 
 /** Calories eaten vs. today's goal, plus macros, like Yazio. */
 export function CalorieCard({ date, compact }: { date: ISODate; compact?: boolean }) {
-  const t = useTheme();
+  const t = useCardTheme();
   const n = useNutritionDay(date);
 
   if (!n.plan || n.target === undefined || n.remaining === undefined) {
@@ -54,7 +54,7 @@ export function CalorieCard({ date, compact }: { date: ISODate; compact?: boolea
   const over = n.remaining < 0;
   const pct = Math.min(1, n.eaten.kcal / n.target);
   return (
-    <Card onPress={compact ? () => router.push('/food') : undefined}>
+    <Card tint={t.success} onPress={compact ? () => router.push('/food') : undefined}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
           <Text style={{ color: t.text, fontSize: 20, fontWeight: '800' }}>{n.eaten.kcal}</Text>

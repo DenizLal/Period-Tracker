@@ -82,8 +82,8 @@ export function TimeGrid({
           return (
             <Pressable key={d} onPress={() => onPressDay(d)} style={{ flex: 1, alignItems: 'center', paddingBottom: 4 }}>
               <Text style={{ color: isToday ? t.accent : t.muted, fontSize: 11, fontWeight: '700' }}>{formatDay(d, { weekday: single ? 'long' : 'short' }).slice(0, single ? 20 : 2)}</Text>
-              <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: isToday ? t.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: isToday ? '#fff' : t.text, fontSize: 16, fontWeight: '700' }}>{fromISO(d).getDate()}</Text>
+              <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: isToday ? t.todayBg : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: isToday ? t.todayText : t.text, fontSize: 16, fontWeight: '700' }}>{fromISO(d).getDate()}</Text>
               </View>
               <View style={{ height: 4, width: '80%', borderRadius: 2, backgroundColor: band, opacity: di.predicted ? 0.45 : 1, marginTop: 2 }} />
             </Pressable>

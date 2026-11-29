@@ -7,7 +7,7 @@ import { ISODate, addDays, formatDay, formatRange, fromISO } from '../lib/dates'
 import { AgendaItem, eventTimeLabel } from '../state/useAgenda';
 import { Card, Divider, IconName } from './components';
 import { HelpButton, useHelp } from './Help';
-import { useTheme } from './theme';
+import { useCardTheme } from './theme';
 
 type Line = { key: string; icon: IconName; color: string; title: string; sub: string; faded?: boolean; onPress?: () => void };
 
@@ -37,7 +37,7 @@ export function WeekCard({
   showFertile: boolean;
   showWorkouts: boolean;
 }) {
-  const t = useTheme();
+  const t = useCardTheme();
   const help = useHelp();
   const [open, setOpen] = useState(false);
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
@@ -114,7 +114,7 @@ export function WeekCard({
   );
 
   return (
-    <Card>
+    <Card tint={t.phase.fertile}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Text style={{ flex: 1, color: t.text, fontSize: 17, fontWeight: '800' }}>Next 7 days</Text>
         <HelpButton {...help.week} />
@@ -130,8 +130,8 @@ export function WeekCard({
           return (
             <View key={d} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
               <Text style={{ color: isToday ? t.accent : t.muted, fontSize: 11, fontWeight: '700' }}>{formatDay(d, { weekday: 'short' }).slice(0, 2)}</Text>
-              <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? t.accent : 'transparent' }}>
-                <Text style={{ color: isToday ? '#fff' : t.text, fontSize: 16, fontWeight: isToday ? '800' : '600' }}>{fromISO(d).getDate()}</Text>
+              <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? t.todayBg : 'transparent' }}>
+                <Text style={{ color: isToday ? t.todayText : t.text, fontSize: 16, fontWeight: isToday ? '800' : '600' }}>{fromISO(d).getDate()}</Text>
               </View>
               <View style={{ gap: 2, alignItems: 'center', minHeight: 14 }}>
                 {icons.map((ic) => (

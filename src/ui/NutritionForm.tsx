@@ -2,7 +2,7 @@ import React from 'react';
 import { Switch, Text, TextInput, View } from 'react-native';
 import { ACTIVITY, Activity, NutritionProfile, WeightGoal, computePlan } from '../lib/nutrition';
 import { Body, Card, Chip, ChipRow, Row } from './components';
-import { radius, useTheme } from './theme';
+import { radius, useCardTheme, useTheme } from './theme';
 
 export const DEFAULT_PROFILE: NutritionProfile = { sex: 'female', age: 30, heightCm: 168, weightKg: 65, activity: 'light', goal: 'maintain', pace: 0.5, addExercise: true, lutealFlex: false };
 
@@ -37,7 +37,8 @@ function NumberInput({ label, value, unit, onChange }: { label: string; value?: 
 
 /** Questions for the calorie & protein plan, with a live preview of the result. */
 export function NutritionForm({ value, onChange }: { value: NutritionProfile; onChange: (p: NutritionProfile) => void }) {
-  const t = useTheme();
+  const t = useCardTheme();
+  const st = useTheme();
   const set = (patch: Partial<NutritionProfile>) => onChange({ ...value, ...patch });
   const valid = isProfileValid(value);
   const plan = valid ? computePlan(value) : undefined;
@@ -127,7 +128,7 @@ export function NutritionForm({ value, onChange }: { value: NutritionProfile; on
       ) : (
         <Body muted>Enter your age, height and weight to see your plan.</Body>
       )}
-      <Text style={{ color: t.muted, fontSize: 12 }}>
+      <Text style={{ color: st.muted, fontSize: 12 }}>
         These are estimates to guide you, not medical advice. If you are pregnant, breastfeeding, have a medical condition or a history of eating disorders, please ask a doctor or dietitian first.
       </Text>
     </View>

@@ -10,8 +10,9 @@ import { Body, Button, Card, Chip, ChipRow, Divider, IconName, Row, SectionLabel
 import { Field, ModalScreen } from '../ui/Modal';
 import { TimeField, formatTime } from '../ui/TimeField';
 import { GOALS, MODES, toggleGoal } from '../ui/options';
+import { ThemePicker } from '../ui/ThemePicker';
 import { DateField } from '../ui/DateField';
-import { useTheme } from '../ui/theme';
+import { useCardTheme, useTheme } from '../ui/theme';
 import { addDays, formatNumeric, today } from '../lib/dates';
 
 /** Alert-based confirm on phones; runs directly on web, where Alert has no buttons. */
@@ -37,6 +38,7 @@ const TAB_ROWS: { key: TabKey; icon: IconName; title: string }[] = [
 
 export default function Settings() {
   const t = useTheme();
+  const ct = useCardTheme();
   const s = useStore((x) => x.settings);
   const supplements = useStore((x) => x.supplements);
   const categories = useStore((x) => x.settings.categories);
@@ -51,6 +53,12 @@ export default function Settings() {
 
   return (
     <ModalScreen title="Settings">
+      <SectionLabel>Appearance</SectionLabel>
+      <Card>
+        <Body muted>Choose the look of your app. It changes right away.</Body>
+        <ThemePicker />
+      </Card>
+
       <SectionLabel>Bottom bar</SectionLabel>
       <Card>
         <Body muted>{'Choose which sections appear on the bar. "Today" is always there.'}</Body>
@@ -66,7 +74,7 @@ export default function Settings() {
             <Row
               title={m.label}
               subtitle={m.desc}
-              right={<Ionicons name={s.mode === m.v ? 'radio-button-on' : 'radio-button-off'} size={22} color={s.mode === m.v ? t.accent : t.muted} />}
+              right={<Ionicons name={s.mode === m.v ? 'radio-button-on' : 'radio-button-off'} size={22} color={s.mode === m.v ? ct.accent : ct.muted} />}
             />
           </Pressable>
         ))}
@@ -104,12 +112,12 @@ export default function Settings() {
               <Row
                 key={x.id}
                 icon="leaf-outline"
-                iconColor={t.success}
+                iconColor={ct.success}
                 title={x.name}
                 subtitle={`Reminder at ${formatTime(x.time)}`}
                 right={
                   <Pressable onPress={() => removeSupplement(x.id)} hitSlop={8} accessibilityLabel={`Remove ${x.name}`}>
-                    <Ionicons name="trash-outline" size={18} color={t.muted} />
+                    <Ionicons name="trash-outline" size={18} color={ct.muted} />
                   </Pressable>
                 }
               />
@@ -132,7 +140,7 @@ export default function Settings() {
                 requestPermission();
               }}
             />
-            <Text style={{ color: t.muted, fontSize: 12 }}>Ask your doctor or pharmacist before starting a new supplement.</Text>
+            <Text style={{ color: ct.muted, fontSize: 12 }}>Ask your doctor or pharmacist before starting a new supplement.</Text>
           </Card>
         </>
       ) : null}
@@ -156,7 +164,7 @@ export default function Settings() {
             iconColor={c.color}
             title={c.name}
             onPress={() => router.push(`/category?id=${c.id}`)}
-            right={<Ionicons name="chevron-forward" size={18} color={t.muted} />}
+            right={<Ionicons name="chevron-forward" size={18} color={ct.muted} />}
           />
         ))}
         <Button kind="soft" icon="add" label="New category" onPress={() => router.push('/category')} />
@@ -183,11 +191,11 @@ export default function Settings() {
       <Card>
         <Row
           icon="flame-outline"
-          iconColor={t.warning}
+          iconColor={ct.warning}
           title={s.nutrition ? 'Edit my plan' : 'Set up my plan'}
           subtitle={s.nutrition ? 'Goal, weight, activity and daily targets' : 'Daily calorie and protein goals, like in Yazio'}
           onPress={() => router.push('/nutrition-setup')}
-          right={<Ionicons name="chevron-forward" size={18} color={t.muted} />}
+          right={<Ionicons name="chevron-forward" size={18} color={ct.muted} />}
         />
       </Card>
 

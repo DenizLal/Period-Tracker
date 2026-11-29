@@ -6,11 +6,12 @@ import { PHASE_INFO } from '../lib/phases';
 import { tipsFor } from '../lib/tips';
 import { Body, Card, SectionLabel, TipCard } from '../ui/components';
 import { ModalScreen } from '../ui/Modal';
-import { useTheme } from '../ui/theme';
+import { useCardTheme, useTheme } from '../ui/theme';
 
 /** Explanation of a cycle phase, opened by tapping the middle of the cycle ring. */
 export default function PhaseScreen() {
   const t = useTheme();
+  const ct = useCardTheme();
   const { phase = 'follicular' } = useLocalSearchParams<{ phase?: Exclude<Phase, 'none'> }>();
   const info = PHASE_INFO[phase] ?? PHASE_INFO.follicular;
   const bullet = (s: string) => (
@@ -31,16 +32,16 @@ export default function PhaseScreen() {
         <Text style={{ color: t.muted, fontSize: 15 }}>{info.short}</Text>
       </View>
       <Card>
-        <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>What happens</Text>
+        <Text style={{ color: ct.text, fontSize: 16, fontWeight: '700' }}>What happens</Text>
         <Body>{info.whatHappens}</Body>
       </Card>
       <Card>
-        <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>You may notice</Text>
+        <Text style={{ color: ct.text, fontSize: 16, fontWeight: '700' }}>You may notice</Text>
         {info.youMayNotice.map(bullet)}
-        <Text style={{ color: t.muted, fontSize: 12 }}>Everyone is different. Your own logs will show your patterns over time.</Text>
+        <Text style={{ color: ct.muted, fontSize: 12 }}>Everyone is different. Your own logs will show your patterns over time.</Text>
       </Card>
       <Card>
-        <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>Good to know</Text>
+        <Text style={{ color: ct.text, fontSize: 16, fontWeight: '700' }}>Good to know</Text>
         {info.goodToKnow.map(bullet)}
       </Card>
       {tips.length ? <SectionLabel>From the research</SectionLabel> : null}

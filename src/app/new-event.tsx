@@ -11,13 +11,14 @@ import { Banner, Button, Card, Chip, ChipRow, SectionLabel } from '../ui/compone
 import { DateField } from '../ui/DateField';
 import { Field, ModalScreen } from '../ui/Modal';
 import { TimeField } from '../ui/TimeField';
-import { useTheme } from '../ui/theme';
+import { useCardTheme, useTheme } from '../ui/theme';
 
 const plusHour = (hhmm: string) => addMinutes(hhmm, 60);
 
 /** Create a plan, or edit one when opened with ?id=. */
 export default function NewEvent() {
   const t = useTheme();
+  const ct = useCardTheme();
   const params = useLocalSearchParams<{ date?: string; time?: string; id?: string }>();
   const existing = useStore((s) => s.events.find((e) => e.id === params.id));
   const [title, setTitle] = useState(existing?.title ?? '');
@@ -77,8 +78,8 @@ export default function NewEvent() {
       </ChipRow>
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>All day</Text>
-          <Switch value={allDay} onValueChange={setAllDay} trackColor={{ true: t.accent }} thumbColor="#fff" />
+          <Text style={{ color: ct.text, fontSize: 16, fontWeight: '600' }}>All day</Text>
+          <Switch value={allDay} onValueChange={setAllDay} trackColor={{ true: ct.accent }} thumbColor="#fff" />
         </View>
         {!allDay ? (
           <>
@@ -91,7 +92,7 @@ export default function NewEvent() {
               }}
             />
             <TimeField label="Ends (optional)" value={endTime} placeholder="Add an end time" defaultValue={plusHour(time)} onChange={setEndTime} onClear={() => setEndTime(undefined)} />
-            {endTime && endTime <= time ? <Text style={{ color: t.warning, fontSize: 13 }}>The end time is before the start, so it will be ignored.</Text> : null}
+            {endTime && endTime <= time ? <Text style={{ color: ct.warning, fontSize: 13 }}>The end time is before the start, so it will be ignored.</Text> : null}
           </>
         ) : null}
       </Card>

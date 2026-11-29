@@ -19,17 +19,18 @@ export default function TabsLayout() {
   const tabs = useStore((s) => s.settings.tabs);
   // Re-render all tabs when the date format changes.
   const dateOrder = useStore((s) => s.settings.dateOrder);
+  const themeId = useStore((s) => s.settings.theme);
   if (!onboarded) return <Redirect href="/onboarding" />;
 
   return (
     <Tabs
-      key={dateOrder}
+      key={`${dateOrder}-${themeId}`}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: t.accent,
-        tabBarInactiveTintColor: t.muted,
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.border },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarActiveTintColor: t.tabActive,
+        tabBarInactiveTintColor: t.tabInactive,
+        tabBarStyle: { backgroundColor: t.tabBg, borderTopColor: t.dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)' },
+        tabBarLabelStyle: t.font.label ? { fontSize: 10, fontFamily: t.font.label, letterSpacing: 0.6, textTransform: t.font.labelUpper ? 'uppercase' : 'none' } : { fontSize: 11, fontWeight: '600' },
         sceneStyle: { backgroundColor: t.bg },
       }}
     >

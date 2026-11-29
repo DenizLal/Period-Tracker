@@ -1,5 +1,11 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Stack } from 'expo-router';
+import { CormorantGaramond_500Medium, CormorantGaramond_500Medium_Italic } from '@expo-google-fonts/cormorant-garamond';
+import { DMSans_300Light, DMSans_400Regular, DMSans_500Medium } from '@expo-google-fonts/dm-sans';
+import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif';
+import { JosefinSans_400Regular } from '@expo-google-fonts/josefin-sans';
+import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform, Text, View } from 'react-native';
@@ -77,14 +83,25 @@ function LockGate({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout() {
   const hydrated = useHydrated();
+  // Fonts used by the themes (bundled with the app, so this is quick).
+  const [fontsLoaded] = useFonts({
+    CormorantGaramond_500Medium,
+    CormorantGaramond_500Medium_Italic,
+    JosefinSans_400Regular,
+    DMSans_300Light,
+    DMSans_400Regular,
+    DMSans_500Medium,
+    SpaceMono_400Regular,
+    InstrumentSerif_400Regular,
+  });
   const t = useTheme();
   // Apply the chosen date format before anything renders.
   setDateOrder(useStore((s) => s.settings.dateOrder));
-  if (!hydrated) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (!hydrated || !fontsLoaded) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
-      <StatusBar style="auto" />
+      <StatusBar style={t.dark ? 'light' : 'dark'} />
       <LockGate>
         <ReminderSync />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>

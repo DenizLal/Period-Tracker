@@ -9,7 +9,7 @@ import { Workout, useStore } from '../../state/store';
 import { workoutIcon, workoutTitle } from '../../lib/workoutTypes';
 import { Body, Button, Card, Divider, Empty, Header, IconName, Row, Screen, SectionLabel, Stat, TipCard } from '../../ui/components';
 import { formatTime } from '../../ui/TimeField';
-import { useTheme } from '../../ui/theme';
+import { useCardTheme } from '../../ui/theme';
 
 /** "Tue 1 Dec · 18:00 · 5.2 km · 310 kcal" */
 function details(w: Workout): string {
@@ -27,7 +27,7 @@ function details(w: Workout): string {
 
 
 export default function WorkoutScreen() {
-  const t = useTheme();
+  const ct = useCardTheme();
   const { today, todayInfo } = useCycle();
   const workouts = useStore((s) => s.workouts);
   const goals = useStore((s) => s.settings.goals);
@@ -47,8 +47,8 @@ export default function WorkoutScreen() {
       <Header subtitle={goals.length === 1 ? `Goal: ${GOAL_LABEL[goals[0]]}` : `${goals.length} goals`} title="Workout" />
 
       <Card>
-        <Row icon="sparkles" iconColor={t.success} title={`Today: ${s.title}`} subtitle={s.detail} />
-        <Text style={{ color: t.muted, fontSize: 12 }}>Based on your energy and pain today. Feel strong? Go for it, in any phase.</Text>
+        <Row icon="sparkles" iconColor={ct.success} title={`Today: ${s.title}`} subtitle={s.detail} />
+        <Text style={{ color: ct.muted, fontSize: 12 }}>Based on your energy and pain today. Feel strong? Go for it, in any phase.</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button label="Log workout" icon="add" style={{ flex: 1 }} onPress={() => router.push(`/new-workout?date=${today}`)} />
           <Button kind="soft" label="Plan" icon="calendar-outline" style={{ flex: 1 }} onPress={() => router.push(`/new-workout?date=${addDays(today, 1)}`)} />
@@ -62,7 +62,7 @@ export default function WorkoutScreen() {
           <Stat value={`${minutes}`} label="Minutes" />
           <Stat value={`${thisWeek.filter((w) => w.intensity === 'hard').length}`} label="Hard sessions" />
         </View>
-        <Text style={{ color: t.muted, fontSize: 12 }}>WHO recommends 150–300 min of moderate activity per week, plus strength training twice a week.</Text>
+        <Text style={{ color: ct.muted, fontSize: 12 }}>WHO recommends 150–300 min of moderate activity per week, plus strength training twice a week.</Text>
       </Card>
 
       <SectionLabel>Planned</SectionLabel>
@@ -72,7 +72,7 @@ export default function WorkoutScreen() {
           <Row
             key={w.id}
             icon={workoutIcon(w.type) as IconName}
-            iconColor={t.success}
+            iconColor={ct.success}
             title={workoutTitle(w)}
             subtitle={details(w)}
             onPress={() => router.push(`/new-workout?id=${w.id}`)}
@@ -89,13 +89,13 @@ export default function WorkoutScreen() {
             {i > 0 ? <Divider /> : null}
             <Row
               icon={workoutIcon(w.type) as IconName}
-              iconColor={t.accent}
+              iconColor={ct.accent}
               title={workoutTitle(w)}
               subtitle={`${details(w)}${w.note ? ` · ${w.note}` : ''}`}
               onPress={() => router.push(`/new-workout?id=${w.id}`)}
               right={
                 <Pressable onPress={() => remove(w.id)} hitSlop={8} accessibilityLabel="Delete workout">
-                  <Ionicons name="trash-outline" size={18} color={t.muted} />
+                  <Ionicons name="trash-outline" size={18} color={ct.muted} />
                 </Pressable>
               }
             />

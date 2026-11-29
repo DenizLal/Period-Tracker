@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import React from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TextInputProps, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Backdrop } from './components';
 import { radius, useTheme } from './theme';
 
 export function ModalScreen({ title, onSave, saveLabel = 'Save', hideCancel, children }: { title: string; onSave?: () => void; saveLabel?: string; hideCancel?: boolean; children: React.ReactNode }) {
@@ -9,6 +10,7 @@ export function ModalScreen({ title, onSave, saveLabel = 'Save', hideCancel, chi
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
+      <Backdrop />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 }}>
         {hideCancel ? (
           <View style={{ width: 50 }} />

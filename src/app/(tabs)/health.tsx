@@ -7,10 +7,11 @@ import { tipsFor } from '../../lib/tips';
 import { useCycle } from '../../state/useCycle';
 import { useStore } from '../../state/store';
 import { Banner, Body, Button, Card, Divider, Header, Row, Screen, SectionLabel, Stat, TipCard, Title } from '../../ui/components';
-import { useTheme } from '../../ui/theme';
+import { useCardTheme, useTheme } from '../../ui/theme';
 
 export default function Health() {
   const t = useTheme();
+  const ct = useCardTheme();
   const cycle = useCycle();
   const { input, today, todayInfo, predictions, regularity, backToRegular: btr, alerts } = cycle;
   const settings = useStore((s) => s.settings);
@@ -45,14 +46,14 @@ export default function Health() {
             <Body muted>{btr.body}</Body>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {[0, 1, 2].map((i) => (
-                <View key={i} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < btr.cyclesSincePill ? t.accent : t.cardAlt }} />
+                <View key={i} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < btr.cyclesSincePill ? ct.accent : ct.cardAlt }} />
               ))}
             </View>
             <View style={{ flexDirection: 'row' }}>
               <Stat value={`${btr.cyclesSincePill}`} label="Cycles since pill" />
               <Stat value={`${btr.daysSincePill}`} label="Days since last pill" />
             </View>
-            <Text style={{ color: t.muted, fontSize: 12 }}>Most cycles settle within a few months. You can get pregnant from the first cycle on.</Text>
+            <Text style={{ color: ct.muted, fontSize: 12 }}>Most cycles settle within a few months. You can get pregnant from the first cycle on.</Text>
           </Card>
         </>
       ) : null}
@@ -75,7 +76,7 @@ export default function Health() {
                 subtitle={`${i === 0 ? 'Next period' : `In ~${diffDays(today, p.likely)} days`} · ${p.confidence} confidence${p.basedOnOvulation ? ' · from confirmed ovulation' : ''}`}
               />
             ))}
-            {predictions.length ? <Text style={{ color: t.muted, fontSize: 12 }}>Shown as a range because cycles naturally vary. The range narrows as you log more cycles.</Text> : null}
+            {predictions.length ? <Text style={{ color: ct.muted, fontSize: 12 }}>Shown as a range because cycles naturally vary. The range narrows as you log more cycles.</Text> : null}
           </Card>
 
           <SectionLabel>Your cycle</SectionLabel>
@@ -86,26 +87,26 @@ export default function Health() {
               <Stat
                 value={regularity.status === 'regular' ? 'Regular' : regularity.status === 'irregular' ? 'Irregular' : '–'}
                 label={regularity.status === 'notEnoughData' ? `${regularity.cycles}/3 cycles logged` : `Varies ${regularity.spread} d`}
-                color={regularity.status === 'irregular' ? t.warning : regularity.status === 'regular' ? t.success : undefined}
+                color={regularity.status === 'irregular' ? ct.warning : regularity.status === 'regular' ? ct.success : undefined}
               />
             </View>
             <Divider />
-            <Text style={{ color: t.muted, fontSize: 13, fontWeight: '700' }}>Cycle lengths</Text>
+            <Text style={{ color: ct.muted, fontSize: 13, fontWeight: '700' }}>Cycle lengths</Text>
             {lengths.length === 0 ? <Body muted>Appears after your second logged period.</Body> : null}
             {lengths.slice(-8).map((l, i, arr) => {
               const start = periods[periods.length - arr.length - 1 + i].start;
               const normal = l >= FIGO_MIN && l <= FIGO_MAX;
               return (
                 <View key={start} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={{ color: t.muted, fontSize: 12, width: 52 }}>{formatDay(start)}</Text>
-                  <View style={{ flex: 1, height: 10, backgroundColor: t.cardAlt, borderRadius: 5 }}>
-                    <View style={{ width: `${Math.min(100, (l / 50) * 100)}%`, height: 10, borderRadius: 5, backgroundColor: normal ? t.phase.follicular : t.warning }} />
+                  <Text style={{ color: ct.muted, fontSize: 12, width: 52 }}>{formatDay(start)}</Text>
+                  <View style={{ flex: 1, height: 10, backgroundColor: ct.cardAlt, borderRadius: 5 }}>
+                    <View style={{ width: `${Math.min(100, (l / 50) * 100)}%`, height: 10, borderRadius: 5, backgroundColor: normal ? ct.success : ct.warning }} />
                   </View>
-                  <Text style={{ color: t.text, fontSize: 13, fontWeight: '700', width: 36, textAlign: 'right' }}>{l} d</Text>
+                  <Text style={{ color: ct.text, fontSize: 13, fontWeight: '700', width: 36, textAlign: 'right' }}>{l} d</Text>
                 </View>
               );
             })}
-            <Text style={{ color: t.muted, fontSize: 12 }}>
+            <Text style={{ color: ct.muted, fontSize: 12 }}>
               Normal: {FIGO_MIN}–{FIGO_MAX} days, varying up to {regularity.limit} days between your shortest and longest cycle (FIGO).
               {!settings.birthYear ? ' Add your birth year in Settings for an age-specific check.' : ''}
             </Text>

@@ -15,10 +15,11 @@ import { CalorieCard } from '../../ui/CalorieCard';
 import { CycleRing } from '../../ui/CycleRing';
 import { HelpButton, useHelp } from '../../ui/Help';
 import { WeekCard } from '../../ui/WeekCard';
-import { useTheme } from '../../ui/theme';
+import { useCardTheme, useTheme } from '../../ui/theme';
 
 export default function Today() {
   const t = useTheme();
+  const ct = useCardTheme();
   const help = useHelp();
   const cycle = useCycle();
   const { today, todayInfo, predictions, alerts, backToRegular: btr, regularity } = cycle;
@@ -66,7 +67,7 @@ export default function Today() {
 
       {/* ---------- Cycle ring ---------- */}
       {ring ? (
-        <Card>
+        <Card plain tint={t.phase.period}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={{ flex: 1, color: t.text, fontSize: 17, fontWeight: '800' }}>Your cycle</Text>
             <HelpButton {...help.ring} />
@@ -117,15 +118,15 @@ export default function Today() {
       <Card>
         <CheckIn date={today} phase={phase} compact />
         {loggedExtras.length ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.cardAlt, padding: 10, borderRadius: 12 }}>
-            <Ionicons name="checkmark-circle" size={18} color={t.success} />
-            <Text style={{ flex: 1, color: t.text, fontSize: 14 }} numberOfLines={2}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: ct.cardAlt, padding: 10, borderRadius: 12 }}>
+            <Ionicons name="checkmark-circle" size={18} color={ct.success} />
+            <Text style={{ flex: 1, color: ct.text, fontSize: 14 }} numberOfLines={2}>
               Logged: {loggedExtras.join(', ')}
             </Text>
           </View>
         ) : null}
         <Button kind="soft" icon="add-circle-outline" label="Mood, symptoms & more" onPress={() => router.push(`/day/${today}`)} />
-        <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>Everything you tap is saved immediately.</Text>
+        <Text style={{ color: ct.muted, fontSize: 12, textAlign: 'center' }}>Everything you tap is saved immediately.</Text>
       </Card>
 
       {/* ---------- Today's plan ---------- */}
@@ -158,8 +159,8 @@ export default function Today() {
         <>
           <SectionLabel>Suggested for you</SectionLabel>
           <Card onPress={() => router.push(`/new-workout?date=${today}`)}>
-            <Row icon="sparkles" iconColor={t.success} title={suggestion.title} subtitle={suggestion.detail} right={<Ionicons name="add-circle" size={26} color={t.accent} />} />
-            <Text style={{ color: t.muted, fontSize: 12 }}>{log?.energy || log?.pain ? 'Based on how you feel today.' : 'Log your energy and pain for a better match.'}</Text>
+            <Row icon="sparkles" iconColor={ct.success} title={suggestion.title} subtitle={suggestion.detail} right={<Ionicons name="add-circle" size={26} color={ct.accent} />} />
+            <Text style={{ color: ct.muted, fontSize: 12 }}>{log?.energy || log?.pain ? 'Based on how you feel today.' : 'Log your energy and pain for a better match.'}</Text>
           </Card>
         </>
       ) : null}
@@ -167,7 +168,7 @@ export default function Today() {
       {/* ---------- This month ---------- */}
       <Card onPress={settings.tabs.calendar ? () => router.push('/calendar') : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{ flex: 1, color: t.text, fontSize: 17, fontWeight: '800' }}>{monthTitle(today)}</Text>
+          <Text style={{ flex: 1, color: ct.text, fontSize: 17, fontWeight: '800' }}>{monthTitle(today)}</Text>
           <HelpButton {...help.calendar} />
         </View>
         <WeekdayHeader />
@@ -180,7 +181,7 @@ export default function Today() {
               <Stat
                 value={regularity.status === 'regular' ? 'Regular' : regularity.status === 'irregular' ? 'Irregular' : `${regularity.cycles}/3`}
                 label={regularity.status === 'notEnoughData' ? 'Cycles to assess' : 'Regularity'}
-                color={regularity.status === 'irregular' ? t.warning : regularity.status === 'regular' ? t.success : undefined}
+                color={regularity.status === 'irregular' ? ct.warning : regularity.status === 'regular' ? ct.success : undefined}
               />
             </View>
           </>

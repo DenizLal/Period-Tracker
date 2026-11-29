@@ -7,7 +7,7 @@ import { useCycle } from '../../state/useCycle';
 import { Meal, useStore } from '../../state/store';
 import { CalorieCard } from '../../ui/CalorieCard';
 import { Body, Button, Card, Header, IconButton, Row, Screen, SectionLabel, TipCard } from '../../ui/components';
-import { useTheme } from '../../ui/theme';
+import { useCardTheme, useTheme } from '../../ui/theme';
 
 const SLOTS: { key: Meal['slot']; label: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
   { key: 'breakfast', label: 'Breakfast', icon: 'cafe-outline' },
@@ -18,6 +18,7 @@ const SLOTS: { key: Meal['slot']; label: string; icon: React.ComponentProps<type
 
 export default function Food() {
   const t = useTheme();
+  const ct = useCardTheme();
   const { today, todayInfo } = useCycle();
   const meals = useStore((s) => s.meals).filter((m) => m.date === today);
   const water = useStore((s) => s.logs[today]?.water ?? 0);
@@ -36,7 +37,7 @@ export default function Food() {
           <IconButton icon="remove" label="Less water" onPress={() => updateLog(today, { water: Math.max(0, water - 1) })} />
           <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
             {Array.from({ length: 8 }, (_, i) => (
-              <View key={i} style={{ flex: 1, height: 22, borderRadius: 6, backgroundColor: i < water ? t.phase.fertile : t.cardAlt }} />
+              <View key={i} style={{ flex: 1, height: 22, borderRadius: 6, backgroundColor: i < water ? t.phase.fertile : ct.cardAlt }} />
             ))}
           </View>
           <IconButton icon="add" label="More water" onPress={() => updateLog(today, { water: water + 1 })} />
@@ -53,7 +54,7 @@ export default function Food() {
               subtitle={items.length ? `${items.reduce((a, m) => a + (m.kcal ?? 0), 0)} kcal` : 'Nothing logged'}
               right={
                 <Pressable onPress={() => router.push(`/new-meal?date=${today}&slot=${slot.key}`)} hitSlop={8} accessibilityLabel={`Add ${slot.label}`}>
-                  <Ionicons name="add-circle" size={28} color={t.accent} />
+                  <Ionicons name="add-circle" size={28} color={ct.accent} />
                 </Pressable>
               }
             />
@@ -62,14 +63,14 @@ export default function Food() {
                 <View style={{ flex: 1 }}>
                   <Body>{m.name}</Body>
                   {m.protein || m.carbs || m.fat ? (
-                    <Text style={{ color: t.muted, fontSize: 12 }}>
+                    <Text style={{ color: ct.muted, fontSize: 12 }}>
                       P {m.protein ?? 0} g · C {m.carbs ?? 0} g · F {m.fat ?? 0} g
                     </Text>
                   ) : null}
                 </View>
-                <Text style={{ color: t.muted, marginRight: 10 }}>{m.kcal ? `${m.kcal} kcal` : ''}</Text>
+                <Text style={{ color: ct.muted, marginRight: 10 }}>{m.kcal ? `${m.kcal} kcal` : ''}</Text>
                 <Pressable onPress={() => removeMeal(m.id)} hitSlop={8} accessibilityLabel="Delete meal">
-                  <Ionicons name="close-circle-outline" size={18} color={t.muted} />
+                  <Ionicons name="close-circle-outline" size={18} color={ct.muted} />
                 </Pressable>
               </View>
             ))}

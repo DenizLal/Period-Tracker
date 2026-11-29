@@ -100,6 +100,8 @@ export type Settings = {
   categories: EventCategory[];
   /** 06.11.2026 or 11/06/2026 */
   dateOrder: DateOrder;
+  /** Look of the app; see src/ui/theme.ts */
+  theme: 'classic' | 'plum' | 'aura' | 'glow' | 'pinkglass' | 'orbs' | 'plumglass';
   tabs: Record<TabKey, boolean>;
   mode: CycleMode;
   lastPillDate?: ISODate;
@@ -136,6 +138,7 @@ function detectDateOrder(): DateOrder {
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   dateOrder: detectDateOrder(),
+  theme: 'classic',
   customMoods: [],
   customSymptoms: [],
   customWorkoutTypes: [],
@@ -215,8 +218,8 @@ const initial: State = {
 };
 
 /** Storage key. Bumped to start fresh with this version (old test data is discarded). */
-const STORAGE_KEY = 'alltrack-v2';
-AsyncStorage.removeItem('alltrack-v1').catch(() => {});
+const STORAGE_KEY = 'alltrack-v3';
+AsyncStorage.multiRemove(['alltrack-v1', 'alltrack-v2']).catch(() => {});
 
 export const useStore = create<State & Actions>()(
   persist(
@@ -267,14 +270,14 @@ export const useStore = create<State & Actions>()(
           // Keep the user's real data safe if the tour is replayed later.
           guideBackup: s.settings.onboarded ? { settings: s.settings, logs: s.logs, events: s.events, workouts: s.workouts, meals: s.meals, supplements: s.supplements } : undefined,
           ...practiceData(),
-          settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, onboarded: true, nutrition: PRACTICE_NUTRITION },
+          settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme, onboarded: true, nutrition: PRACTICE_NUTRITION },
           guide: { active: true, step: 0, done: false, baseline: undefined },
         })),
       setGuideStep: (step) => set((s) => ({ guide: { ...s.guide, step, baseline: guideMetrics(s) } })),
       finishGuide: () =>
         set((s) => ({
           // Practice data is thrown away; real data comes back, or setup starts fresh.
-          ...(s.guideBackup ?? { ...initial, settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder } }),
+          ...(s.guideBackup ?? { ...initial, settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme } }),
           guideBackup: undefined,
           guide: { active: false, step: 0, done: true },
         })),

@@ -10,7 +10,7 @@ import { Button, Card, Chip, ChipRow, IconName, SectionLabel } from '../ui/compo
 import { DateField } from '../ui/DateField';
 import { Field, ModalScreen } from '../ui/Modal';
 import { TimeField } from '../ui/TimeField';
-import { radius, useTheme } from '../ui/theme';
+import { radius, useCardTheme, useTheme } from '../ui/theme';
 
 const MINUTES = [15, 20, 30, 45, 60, 90];
 const num = (s: string) => {
@@ -21,6 +21,7 @@ const num = (s: string) => {
 /** Log or plan a workout, or edit one when opened with ?id=. */
 export default function NewWorkout() {
   const t = useTheme();
+  const ct = useCardTheme();
   const params = useLocalSearchParams<{ date?: string; time?: string; id?: string }>();
   const existing = useStore((s) => s.workouts.find((w) => w.id === params.id));
   const customTypes = useStore((s) => s.settings.customWorkoutTypes);
@@ -156,25 +157,25 @@ export default function NewWorkout() {
             {smallInput('Calories', kcal, setKcal, 'kcal')}
             {smallInput('Avg heart rate', hr, setHr, 'bpm')}
           </View>
-          {!kcal ? <Text style={{ color: t.muted, fontSize: 12 }}>Leave calories empty and we estimate about {estimateBurned(typingOther ? 'other' : type, minutes, intensity)} kcal.</Text> : null}
-          <Text style={{ color: t.muted, fontSize: 12, fontWeight: '700' }}>How hard did it feel? (1 = very easy, 10 = max)</Text>
+          {!kcal ? <Text style={{ color: ct.muted, fontSize: 12 }}>Leave calories empty and we estimate about {estimateBurned(typingOther ? 'other' : type, minutes, intensity)} kcal.</Text> : null}
+          <Text style={{ color: ct.muted, fontSize: 12, fontWeight: '700' }}>How hard did it feel? (1 = very easy, 10 = max)</Text>
           <View style={{ flexDirection: 'row', gap: 4 }}>
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-              <Pressable key={n} onPress={() => setEffort(effort === n ? undefined : n)} style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: effort === n ? t.accent : t.cardAlt }}>
-                <Text style={{ color: effort === n ? '#fff' : t.text, fontWeight: '700' }}>{n}</Text>
+              <Pressable key={n} onPress={() => setEffort(effort === n ? undefined : n)} style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: effort === n ? ct.accent : ct.cardAlt }}>
+                <Text style={{ color: effort === n ? '#fff' : ct.text, fontWeight: '700' }}>{n}</Text>
               </Pressable>
             ))}
           </View>
 
-          <Text style={{ color: t.muted, fontSize: 12, fontWeight: '700', marginTop: 6 }}>Exercises (sets × reps × weight)</Text>
+          <Text style={{ color: ct.muted, fontSize: 12, fontWeight: '700', marginTop: 6 }}>Exercises (sets × reps × weight)</Text>
           {exercises.map((ex, i) => {
             const update = (patch: Partial<Exercise>) => setExercises(exercises.map((e, j) => (j === i ? { ...e, ...patch } : e)));
             return (
               <View key={i} style={{ gap: 6 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <TextInput value={ex.name} onChangeText={(v) => update({ name: v })} placeholder="Exercise, e.g. Squats" placeholderTextColor={t.muted} style={{ flex: 1, color: t.text, fontSize: 15, backgroundColor: t.cardAlt, borderRadius: radius.sm, padding: 10 }} />
+                  <TextInput value={ex.name} onChangeText={(v) => update({ name: v })} placeholder="Exercise, e.g. Squats" placeholderTextColor={ct.muted} style={{ flex: 1, color: ct.text, fontSize: 15, backgroundColor: ct.cardAlt, borderRadius: radius.sm, padding: 10 }} />
                   <Pressable onPress={() => setExercises(exercises.filter((_, j) => j !== i))} hitSlop={8} accessibilityLabel="Remove exercise">
-                    <Ionicons name="close-circle" size={22} color={t.muted} />
+                    <Ionicons name="close-circle" size={22} color={ct.muted} />
                   </Pressable>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8 }}>

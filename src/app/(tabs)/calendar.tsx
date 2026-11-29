@@ -9,10 +9,10 @@ import { AgendaItem, eventTimeLabel, useAgenda } from '../../state/useAgenda';
 import { useCycle } from '../../state/useCycle';
 import { useStore } from '../../state/store';
 import { Legend, MonthGrid, WeekdayHeader } from '../../ui/CalendarParts';
-import { Body, Button, Card, IconName, Row, tap } from '../../ui/components';
+import { Backdrop, Body, Button, Card, IconName, Row, headFont, tap } from '../../ui/components';
 import { TimeGrid } from '../../ui/TimeGrid';
 import { HelpButton, useHelp } from '../../ui/Help';
-import { PHASE_LABEL, radius, useTheme } from '../../ui/theme';
+import { PHASE_LABEL, radius, useCardTheme, useTheme } from '../../ui/theme';
 
 type View_ = 'year' | 'month' | 'week' | 'day';
 const ORDER: View_[] = ['year', 'month', 'week', 'day'];
@@ -20,6 +20,7 @@ const ORDER: View_[] = ['year', 'month', 'week', 'day'];
 export default function CalendarScreen() {
   const t = useTheme();
   const cycle = useCycle();
+  const ct = useCardTheme();
   const help = useHelp();
   const today = cycle.today;
   const [view, setView] = useState<View_>('month');
@@ -69,10 +70,11 @@ export default function CalendarScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
+      <Backdrop />
       {/* Header */}
       <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: t.text, fontSize: 28, fontWeight: '700', flex: 1 }} numberOfLines={1}>
+          <Text style={[{ color: t.text, fontSize: t.font.month ? 34 : 28, flex: 1, textTransform: t.font.monthLower && view === 'month' ? 'lowercase' : 'none' }, headFont(t, 'month')]} numberOfLines={1}>
             {title}
           </Text>
           <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -90,7 +92,7 @@ export default function CalendarScreen() {
         <View style={{ flexDirection: 'row', backgroundColor: t.cardAlt, borderRadius: radius.sm, padding: 3 }}>
           {ORDER.map((v) => (
             <Pressable key={v} onPress={() => setView(v)} style={{ flex: 1, paddingVertical: 7, borderRadius: 8, backgroundColor: view === v ? t.card : 'transparent', alignItems: 'center' }}>
-              <Text style={{ color: view === v ? t.text : t.muted, fontWeight: '700', fontSize: 13, textTransform: 'capitalize' }}>{v}</Text>
+              <Text style={{ color: view === v ? ct.text : t.muted, fontWeight: '700', fontSize: 13, textTransform: 'capitalize' }}>{v}</Text>
             </Pressable>
           ))}
         </View>
@@ -158,7 +160,7 @@ function openItem(i: AgendaItem) {
 }
 
 function DayDetail({ date, info, agenda, onPressItem }: { date: ISODate; info: ReturnType<typeof useCycle>['info']; agenda: ReturnType<typeof useAgenda>; onPressItem: (i: AgendaItem) => void }) {
-  const t = useTheme();
+  const t = useCardTheme();
   const di = info(date);
   const log = useStore((s) => s.logs[date]);
   const meals = useStore((s) => s.meals);

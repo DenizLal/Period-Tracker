@@ -8,16 +8,18 @@ import { ISODate, addDays, today } from '../lib/dates';
 import { requestPermission } from '../lib/notifications';
 import type { Goal } from '../lib/tips';
 import { TabKey, useStore } from '../state/store';
-import { Body, Button, Card, Chip, ChipRow, Row } from '../ui/components';
+import { Backdrop, Body, Button, Card, Chip, ChipRow, Row } from '../ui/components';
 import { DateField } from '../ui/DateField';
 import { GOALS, MODES } from '../ui/options';
+import { ThemePicker } from '../ui/ThemePicker';
 import { DEFAULT_PROFILE, NutritionForm, isProfileValid } from '../ui/NutritionForm';
-import { useTheme } from '../ui/theme';
+import { useCardTheme, useTheme } from '../ui/theme';
 import type { NutritionProfile } from '../lib/nutrition';
 
 
 export default function Onboarding() {
   const t = useTheme();
+  const ct = useCardTheme();
   const t0 = today();
   const onboarded = useStore((s) => s.settings.onboarded);
   const [step, setStep] = useState(0);
@@ -93,13 +95,13 @@ export default function Onboarding() {
       <Card>
         {MODES.map((m) => (
           <Pressable key={m.v} onPress={() => setMode(m.v)}>
-            <Row title={m.label} subtitle={m.desc} right={<Ionicons name={mode === m.v ? 'radio-button-on' : 'radio-button-off'} size={22} color={mode === m.v ? t.accent : t.muted} />} />
+            <Row title={m.label} subtitle={m.desc} right={<Ionicons name={mode === m.v ? 'radio-button-on' : 'radio-button-off'} size={22} color={mode === m.v ? ct.accent : ct.muted} />} />
           </Pressable>
         ))}
       </Card>
       {mode === 'postPill' ? (
         <Card>
-          <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>When did you take your last pill?</Text>
+          <Text style={{ color: ct.text, fontWeight: '700', fontSize: 16 }}>When did you take your last pill?</Text>
           <DateField value={lastPill} onChange={setLastPill} max={t0} min={addDays(t0, -365)} placeholder="Tap to choose on the calendar" startOpen={!lastPill} />
         </Card>
       ) : null}
@@ -123,7 +125,7 @@ export default function Onboarding() {
       </Card>
       {lastPeriod ? (
         <Card>
-          <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>How many days does it usually last?</Text>
+          <Text style={{ color: ct.text, fontWeight: '700', fontSize: 16 }}>How many days does it usually last?</Text>
           <ChipRow>
             {[3, 4, 5, 6, 7].map((n) => (
               <Chip key={n} label={`${n} days`} selected={periodDays === n} onPress={() => setPeriodDays(n)} />
@@ -133,8 +135,12 @@ export default function Onboarding() {
       ) : null}
     </View>,
 
-    // 3. Sections & goal
+    // 3. Look, sections & goal
     <View key="tabs" style={{ gap: 16 }}>
+      <Text style={{ color: t.text, fontSize: 28, fontWeight: '800' }}>Pick your look</Text>
+      <Card>
+        <ThemePicker />
+      </Card>
       <Text style={{ color: t.text, fontSize: 28, fontWeight: '800' }}>What do you want to use?</Text>
       <Body muted>Only the sections you pick appear on the bottom bar. You can change this any time in Settings.</Body>
       <Card>
@@ -146,12 +152,12 @@ export default function Onboarding() {
             ['food', 'nutrition-outline', 'Food & water'],
           ] as const
         ).map(([k, icon, label]) => (
-          <Row key={k} icon={icon} title={label} right={<Switch value={tabs[k]} onValueChange={(v) => setTabs({ ...tabs, [k]: v })} trackColor={{ true: t.accent }} thumbColor="#fff" />} />
+          <Row key={k} icon={icon} title={label} right={<Switch value={tabs[k]} onValueChange={(v) => setTabs({ ...tabs, [k]: v })} trackColor={{ true: ct.accent }} thumbColor="#fff" />} />
         ))}
       </Card>
       {tabs.workout ? (
         <Card>
-          <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>Your fitness goals</Text>
+          <Text style={{ color: ct.text, fontWeight: '700', fontSize: 16 }}>Your fitness goals</Text>
           <Body muted>Pick as many as you like.</Body>
           <ChipRow>
             {GOALS.map((g) => (
@@ -181,6 +187,7 @@ export default function Onboarding() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
+      <Backdrop />
       <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 12 }}>
         {Array.from({ length: STEPS }, (_, i) => (
           <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? t.accent : t.border }} />

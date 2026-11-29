@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
+import { orbColors } from '../lib/orbColors';
 import { PHASE_INFO } from '../lib/phases';
 import type { RingModel } from '../lib/ring';
+import { headFont, labelFont } from './components';
 import { useTheme } from './theme';
 
 const SIZE = 284;
@@ -29,6 +31,7 @@ function arc(from: number, to: number) {
  */
 export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressCenter: () => void }) {
   const t = useTheme();
+  const orbs = t.ringStyle === 'orbs';
   const step = 360 / model.total;
   const gap = Math.min(1.6, step * 0.25);
   const todayDay = model.days.find((d) => d.isToday) ?? model.days[model.days.length - 1];
@@ -40,18 +43,40 @@ export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressC
   return (
     <View style={{ width: SIZE, height: SIZE, alignSelf: 'center' }}>
       <Svg width={SIZE} height={SIZE}>
+        <Defs>
+          <RadialGradient id="ringGlow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={orbs ? '#FFF4E6' : t.phase[todayDay.phase]} stopOpacity={orbs ? 1 : 0.45} />
+            <Stop offset="0.45" stopColor={orbs ? orbColors(todayDay.date, todayDay.phase)[0] : t.phase[todayDay.phase]} stopOpacity={orbs ? 0.55 : 0.18} />
+            <Stop offset="1" stopColor={t.phase[todayDay.phase]} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
         <G>
-          {model.days.map((d, i) => (
-            <Path
-              key={d.date}
-              d={arc(i * step + gap / 2, (i + 1) * step - gap / 2)}
-              stroke={t.phase[d.phase]}
-              strokeOpacity={d.past || d.isToday ? 1 : 0.35}
-              strokeWidth={STROKE}
-              strokeLinecap="butt"
-              fill="none"
-            />
-          ))}
+          {t.ringGlow ? <Circle cx={C} cy={C} r={R - 6} fill="url(#ringGlow)" /> : null}
+          {orbs
+            ? model.days.map((d, i) => {
+                if (d.isToday) return null;
+                const p = polar((i + 0.5) * step);
+                const [a, b, c] = orbColors(d.date, d.phase);
+                const op = d.past ? 0.9 : 0.4;
+                return (
+                  <G key={d.date} opacity={op}>
+                    <Circle cx={p.x} cy={p.y} r={8.5} fill={b} />
+                    <Circle cx={p.x - 2} cy={p.y - 2} r={6} fill={a} opacity={0.85} />
+                    <Circle cx={p.x + 3} cy={p.y + 3} r={4} fill={c} opacity={0.7} />
+                  </G>
+                );
+              })
+            : model.days.map((d, i) => (
+                <Path
+                  key={d.date}
+                  d={arc(i * step + gap / 2, (i + 1) * step - gap / 2)}
+                  stroke={t.phase[d.phase]}
+                  strokeOpacity={d.past || d.isToday ? 1 : 0.35}
+                  strokeWidth={STROKE}
+                  strokeLinecap="butt"
+                  fill="none"
+                />
+              ))}
           {labels.map((n) => {
             const p = polar((n - 0.5) * step, R + STROKE / 2 + 12);
             return (
@@ -62,8 +87,12 @@ export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressC
           })}
           {/* Next period starts where the ring closes, at the top. */}
           <Circle cx={C} cy={C - R + STROKE / 2 + 9} r={4.5} fill={t.phase.period} />
-          <Circle cx={marker.x} cy={marker.y} r={16} fill={t.card} stroke={t.phase[todayDay.phase]} strokeWidth={4} />
-          <SvgText x={marker.x} y={marker.y + 5} fontSize={14} fontWeight="800" fill={t.text} textAnchor="middle">
+          {orbs ? (
+            <Circle cx={marker.x} cy={marker.y} r={17} fill={orbColors(todayDay.date, todayDay.phase)[0]} stroke="#FFFFFF" strokeWidth={3} />
+          ) : (
+            <Circle cx={marker.x} cy={marker.y} r={16} fill={t.todayBg} stroke={t.phase[todayDay.phase]} strokeWidth={4} />
+          )}
+          <SvgText x={marker.x} y={marker.y + 5} fontSize={14} fontWeight="800" fill={orbs ? '#FFFFFF' : t.todayText} textAnchor="middle">
             {todayDay.day}
           </SvgText>
         </G>
@@ -74,8 +103,11 @@ export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressC
         accessibilityLabel={`Day ${todayDay.day}, ${info.name} phase. Tap for an explanation.`}
         style={({ pressed }) => ({ position: 'absolute', left: C - 66, top: C - 66, width: 132, height: 132, borderRadius: 66, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
       >
-        <Text style={{ color: t.muted, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>DAY {todayDay.day}</Text>
-        <Text style={{ color: t.phase[todayDay.phase], fontSize: info.name.length > 10 ? 19 : 24, fontWeight: '800', textAlign: 'center' }} numberOfLines={2}>
+        <Text style={[{ color: t.muted, fontSize: 12 }, labelFont(t)]}>DAY {todayDay.day}</Text>
+        <Text
+          style={[{ color: orbs || t.calendarStyle === 'soft' ? t.text : t.phase[todayDay.phase], fontSize: (info.name.length > 10 ? 19 : 24) + (t.font.head ? 8 : 0), textAlign: 'center' }, headFont(t), !t.font.head && { fontWeight: '800' }]}
+          numberOfLines={2}
+        >
           {info.name}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 4 }}>
