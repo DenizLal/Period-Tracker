@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as LocalAuthentication from 'expo-local-authentication';
 import React, { useState } from 'react';
-import { Alert, Platform, Pressable, Switch, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, Switch, Text } from 'react-native';
 import { deviceCalendarSupported, requestAccess } from '../lib/deviceCalendar';
 import { requestPermission } from '../lib/notifications';
 import { TabKey, useStore } from '../state/store';
 import { Body, Button, Card, Chip, ChipRow, Divider, IconName, Row, SectionLabel } from '../ui/components';
-import { Field, ModalScreen, isValidTime } from '../ui/Modal';
+import { Field, ModalScreen } from '../ui/Modal';
+import { TimeField, formatTime } from '../ui/TimeField';
 import { GOALS, MODES, toggleGoal } from '../ui/options';
 import { DateField } from '../ui/DateField';
 import { useTheme } from '../ui/theme';
@@ -89,7 +90,7 @@ export default function Settings() {
         <Toggle icon="flask-outline" title="Ovulation (LH) tests" subtitle="Confirms ovulation and sharpens predictions" value={s.modules.lhTests} onChange={(v) => updateModules({ lhTests: v })} />
         <Toggle icon="thermometer-outline" title="Morning temperature" value={s.modules.temperature} onChange={(v) => updateModules({ temperature: v })} />
         <Toggle icon="heart-outline" title="Sex" value={s.modules.sexLog} onChange={(v) => updateModules({ sexLog: v })} />
-        {s.mode === 'hormonal' ? <Toggle icon="medical-outline" title="Pill" subtitle={`Daily reminder at ${s.pillTime}`} value={s.modules.pillReminder} onChange={(v) => withNotifications(() => updateModules({ pillReminder: v }))} /> : null}
+        {s.mode === 'hormonal' ? <Toggle icon="medical-outline" title="Pill" subtitle={`Daily reminder at ${formatTime(s.pillTime)}`} value={s.modules.pillReminder} onChange={(v) => withNotifications(() => updateModules({ pillReminder: v }))} /> : null}
         <Toggle icon="leaf-outline" title="Supplements" value={s.modules.supplements} onChange={(v) => withNotifications(() => updateModules({ supplements: v }))} />
       </Card>
 
@@ -103,7 +104,7 @@ export default function Settings() {
                 icon="leaf-outline"
                 iconColor={t.success}
                 title={x.name}
-                subtitle={`Reminder at ${x.time}`}
+                subtitle={`Reminder at ${formatTime(x.time)}`}
                 right={
                   <Pressable onPress={() => removeSupplement(x.id)} hitSlop={8} accessibilityLabel={`Remove ${x.name}`}>
                     <Ionicons name="trash-outline" size={18} color={t.muted} />
@@ -116,20 +117,14 @@ export default function Settings() {
                 <Chip key={n} label={n} selected={suppName === n} onPress={() => setSuppName(n)} />
               ))}
             </ChipRow>
-            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-              <View style={{ flex: 2 }}>
-                <Field label="Name" value={suppName} onChangeText={setSuppName} placeholder="e.g. Iron" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Field label="Time" value={suppTime} onChangeText={setSuppTime} keyboardType="numbers-and-punctuation" />
-              </View>
-            </View>
+            <Field label="Name" value={suppName} onChangeText={setSuppName} placeholder="e.g. Iron" />
+            <TimeField label="Reminder time" value={suppTime} onChange={setSuppTime} />
             <Button
               kind="soft"
               icon="add"
               label="Add supplement"
               onPress={() => {
-                if (!suppName.trim() || !isValidTime(suppTime)) return Alert.alert('Enter a name and a time like 08:00.');
+                if (!suppName.trim()) return Alert.alert('Please enter the name of the supplement.');
                 addSupplement({ name: suppName.trim(), time: suppTime });
                 setSuppName('');
                 requestPermission();
@@ -142,19 +137,11 @@ export default function Settings() {
 
       <SectionLabel>Reminders</SectionLabel>
       <Card>
-        <Toggle icon="create-outline" title="Daily check-in" subtitle={`Every day at ${s.checkInTime}`} value={s.checkInReminder} onChange={(v) => withNotifications(() => updateSettings({ checkInReminder: v }))} />
+        <Toggle icon="create-outline" title="Daily check-in" subtitle={`Every day at ${formatTime(s.checkInTime)}`} value={s.checkInReminder} onChange={(v) => withNotifications(() => updateSettings({ checkInReminder: v }))} />
         <Toggle icon="water-outline" title="Period coming" subtitle="2 days before your predicted window" value={s.periodReminder} onChange={(v) => withNotifications(() => updateSettings({ periodReminder: v }))} />
         <Divider />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Field label="Check-in time" defaultValue={s.checkInTime} keyboardType="numbers-and-punctuation" onEndEditing={(e) => isValidTime(e.nativeEvent.text) && updateSettings({ checkInTime: e.nativeEvent.text })} />
-          </View>
-          {s.mode === 'hormonal' ? (
-            <View style={{ flex: 1 }}>
-              <Field label="Pill time" defaultValue={s.pillTime} keyboardType="numbers-and-punctuation" onEndEditing={(e) => isValidTime(e.nativeEvent.text) && updateSettings({ pillTime: e.nativeEvent.text })} />
-            </View>
-          ) : null}
-        </View>
+        <TimeField label="Check-in reminder time" value={s.checkInTime} onChange={(v) => updateSettings({ checkInTime: v })} />
+        {s.mode === 'hormonal' ? <TimeField label="Pill reminder time" value={s.pillTime} onChange={(v) => updateSettings({ pillTime: v })} /> : null}
       </Card>
 
       <SectionLabel>Calendar</SectionLabel>

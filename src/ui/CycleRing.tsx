@@ -1,0 +1,88 @@
+import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { Pressable, Text, View } from 'react-native';
+import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
+import { PHASE_INFO } from '../lib/phases';
+import type { RingModel } from '../lib/ring';
+import { useTheme } from './theme';
+
+const SIZE = 284;
+const C = SIZE / 2;
+const R = 104;
+const STROKE = 18;
+
+const polar = (deg: number, r = R) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return { x: C + r * Math.cos(a), y: C + r * Math.sin(a) };
+};
+
+function arc(from: number, to: number) {
+  const a = polar(from);
+  const b = polar(to);
+  return `M ${a.x} ${a.y} A ${R} ${R} 0 ${to - from > 180 ? 1 : 0} 1 ${b.x} ${b.y}`;
+}
+
+/**
+ * The cycle as a ring: one segment per day, colored by phase. Past days are
+ * solid, upcoming days faded. Today is a marker with the day number; the
+ * middle shows the phase and opens an explanation when tapped.
+ */
+export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressCenter: () => void }) {
+  const t = useTheme();
+  const step = 360 / model.total;
+  const gap = Math.min(1.6, step * 0.25);
+  const todayDay = model.days.find((d) => d.isToday) ?? model.days[model.days.length - 1];
+  const info = PHASE_INFO[todayDay.phase === 'none' ? 'luteal' : todayDay.phase];
+  const marker = polar((todayDay.day - 0.5) * step);
+  // Day numbers around the inside: 1 and every 7 days (skipping any too close to the end, next to day 1).
+  const labels = [1, 7, 14, 21, 28, 35].filter((d) => d === 1 || model.total - d >= 4);
+
+  return (
+    <View style={{ width: SIZE, height: SIZE, alignSelf: 'center' }}>
+      <Svg width={SIZE} height={SIZE}>
+        <G>
+          {model.days.map((d, i) => (
+            <Path
+              key={d.date}
+              d={arc(i * step + gap / 2, (i + 1) * step - gap / 2)}
+              stroke={t.phase[d.phase]}
+              strokeOpacity={d.past || d.isToday ? 1 : 0.35}
+              strokeWidth={STROKE}
+              strokeLinecap="butt"
+              fill="none"
+            />
+          ))}
+          {labels.map((n) => {
+            const p = polar((n - 0.5) * step, R + STROKE / 2 + 12);
+            return (
+              <SvgText key={n} x={p.x} y={p.y + 4} fontSize={11} fontWeight="600" fill={t.muted} textAnchor="middle">
+                {n}
+              </SvgText>
+            );
+          })}
+          {/* Next period starts where the ring closes, at the top. */}
+          <Circle cx={C} cy={C - R + STROKE / 2 + 9} r={4.5} fill={t.phase.period} />
+          <Circle cx={marker.x} cy={marker.y} r={16} fill={t.card} stroke={t.phase[todayDay.phase]} strokeWidth={4} />
+          <SvgText x={marker.x} y={marker.y + 5} fontSize={14} fontWeight="800" fill={t.text} textAnchor="middle">
+            {todayDay.day}
+          </SvgText>
+        </G>
+      </Svg>
+      <Pressable
+        onPress={onPressCenter}
+        accessibilityRole="button"
+        accessibilityLabel={`Day ${todayDay.day}, ${info.name} phase. Tap for an explanation.`}
+        style={({ pressed }) => ({ position: 'absolute', left: C - 66, top: C - 66, width: 132, height: 132, borderRadius: 66, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+      >
+        <Text style={{ color: t.muted, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>DAY {todayDay.day}</Text>
+        <Text style={{ color: t.phase[todayDay.phase], fontSize: info.name.length > 10 ? 19 : 24, fontWeight: '800', textAlign: 'center' }} numberOfLines={2}>
+          {info.name}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 4 }}>
+          <Text style={{ color: t.accent, fontSize: 13, fontWeight: '700' }}>{"What's happening"}</Text>
+          <Ionicons name="chevron-forward" size={13} color={t.accent} />
+        </View>
+      </Pressable>
+    </View>
+  );
+}

@@ -5,11 +5,12 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ISODate, addDays, addMonths, formatDay, fromISO, monthTitle, startOfMonth, startOfWeek } from '../../lib/dates';
-import { useAgenda } from '../../state/useAgenda';
+import { eventTimeLabel, useAgenda } from '../../state/useAgenda';
 import { useCycle } from '../../state/useCycle';
 import { useStore } from '../../state/store';
 import { Legend, MonthGrid, WeekdayHeader } from '../../ui/CalendarParts';
 import { Body, Button, Card, Row, tap } from '../../ui/components';
+import { HelpButton, useHelp } from '../../ui/Help';
 import { PHASE_LABEL, radius, useTheme } from '../../ui/theme';
 
 type View_ = 'year' | 'month' | 'week' | 'day';
@@ -18,6 +19,7 @@ const ORDER: View_[] = ['year', 'month', 'week', 'day'];
 export default function CalendarScreen() {
   const t = useTheme();
   const cycle = useCycle();
+  const help = useHelp();
   const today = cycle.today;
   const [view, setView] = useState<View_>('month');
   const [selected, setSelected] = useState<ISODate>(today);
@@ -110,7 +112,12 @@ export default function CalendarScreen() {
               <Card>
                 <WeekdayHeader />
                 <MonthGrid month={month} info={info} today={today} selected={selected} dotsFor={agenda.count} onSelect={setSelected} />
-                <Legend />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Legend />
+                  </View>
+                  <HelpButton {...help.calendar} />
+                </View>
               </Card>
               <DayDetail date={selected} info={info} agenda={agenda} />
             </>
@@ -133,7 +140,7 @@ export default function CalendarScreen() {
                       {items.length === 0 ? <Text style={{ color: t.muted, fontSize: 14 }}>–</Text> : null}
                       {items.map((it) => (
                         <Text key={it.id} style={{ color: t.text, fontSize: 14 }} numberOfLines={1}>
-                          {it.kind === 'event' ? `${it.time ?? 'All day'} · ${it.title}` : `💪 ${it.title}`}
+                          {it.kind === 'event' ? `${eventTimeLabel(it)} · ${it.title}` : `💪 ${it.title}`}
                         </Text>
                       ))}
                     </View>
@@ -182,7 +189,7 @@ function DayDetail({ date, info, agenda, expanded }: { date: ISODate; info: Retu
             icon={i.source === 'device' ? 'logo-apple' : 'time-outline'}
             iconColor={i.color ?? t.accent}
             title={i.title}
-            subtitle={`${i.time ?? 'All day'}${i.source === 'device' ? ' · from your calendar' : ''}`}
+            subtitle={`${eventTimeLabel(i)}${i.source === 'device' ? ' · from your calendar' : ''}`}
             right={
               i.source === 'app' ? (
                 <Pressable onPress={() => removeEvent(i.id)} hitSlop={8} accessibilityLabel="Delete event">

@@ -4,15 +4,19 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { radius, useTheme } from './theme';
 
-export function ModalScreen({ title, onSave, saveLabel = 'Save', children }: { title: string; onSave?: () => void; saveLabel?: string; children: React.ReactNode }) {
+export function ModalScreen({ title, onSave, saveLabel = 'Save', hideCancel, children }: { title: string; onSave?: () => void; saveLabel?: string; hideCancel?: boolean; children: React.ReactNode }) {
   const t = useTheme();
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 }}>
-        <Pressable onPress={close} hitSlop={10}>
-          <Text style={{ color: t.accent, fontSize: 17 }}>{onSave ? 'Cancel' : 'Close'}</Text>
-        </Pressable>
+        {hideCancel ? (
+          <View style={{ width: 50 }} />
+        ) : (
+          <Pressable onPress={close} hitSlop={10}>
+            <Text style={{ color: t.accent, fontSize: 17 }}>{onSave ? 'Cancel' : 'Close'}</Text>
+          </Pressable>
+        )}
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>{title}</Text>
         {onSave ? (
           <Pressable

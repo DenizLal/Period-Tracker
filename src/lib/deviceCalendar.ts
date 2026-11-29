@@ -7,7 +7,7 @@ import * as Calendar from 'expo-calendar/legacy';
 import { Platform } from 'react-native';
 import { ISODate, addDays, fromISO, toISO } from './dates';
 
-export type DeviceEvent = { id: string; title: string; date: ISODate; time?: string; calendarColor?: string };
+export type DeviceEvent = { id: string; title: string; date: ISODate; time?: string; endTime?: string; calendarColor?: string };
 
 export const deviceCalendarSupported = Platform.OS === 'ios' || Platform.OS === 'android';
 
@@ -47,17 +47,24 @@ export async function listEvents(from: ISODate, to: ISODate): Promise<DeviceEven
   const color = new Map(cals.map((c) => [c.id, c.color]));
   return events.map((e) => {
     const s = new Date(e.startDate);
-    return { id: e.id, title: e.title, date: toISO(s), time: e.allDay ? undefined : hhmm(s), calendarColor: color.get(e.calendarId) };
+    const en = new Date(e.endDate);
+    const sameDay = toISO(en) === toISO(s);
+    return { id: e.id, title: e.title, date: toISO(s), time: e.allDay ? undefined : hhmm(s), endTime: e.allDay || !sameDay ? undefined : hhmm(en), calendarColor: color.get(e.calendarId) };
   });
 }
 
-export async function createEvent(calendarId: string, ev: { title: string; date: ISODate; time?: string }): Promise<string> {
+export async function createEvent(calendarId: string, ev: { title: string; date: ISODate; time?: string; endTime?: string }): Promise<string> {
   const start = fromISO(ev.date);
   let end: Date;
   if (ev.time) {
     const [h, m] = ev.time.split(':').map(Number);
     start.setHours(h, m, 0, 0);
     end = new Date(start.getTime() + 60 * 60 * 1000);
+    if (ev.endTime) {
+      const [eh, em] = ev.endTime.split(':').map(Number);
+      end = new Date(start);
+      end.setHours(eh, em, 0, 0);
+    }
   } else {
     start.setHours(0, 0, 0, 0);
     end = new Date(start.getTime() + 24 * 60 * 60 * 1000);

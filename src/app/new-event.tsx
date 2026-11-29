@@ -1,14 +1,21 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { addDays, formatDay, today } from '../lib/dates';
 import { createEvent, defaultCalendarId } from '../lib/deviceCalendar';
 import { useCycle } from '../state/useCycle';
 import { useStore } from '../state/store';
 import { Banner, Card, Chip, ChipRow } from '../ui/components';
 import { DateField } from '../ui/DateField';
-import { Field, ModalScreen, isValidDate, isValidTime } from '../ui/Modal';
+import { Field, ModalScreen } from '../ui/Modal';
+import { TimeField } from '../ui/TimeField';
 import { useTheme } from '../ui/theme';
+
+/** One hour after a "HH:MM" time, capped at 23:55. */
+function plusHour(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h >= 23 ? '23:55' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
 
 export default function NewEvent() {
   const t = useTheme();
@@ -17,18 +24,16 @@ export default function NewEvent() {
   const [date, setDate] = useState(params.date ?? today());
   const [allDay, setAllDay] = useState(false);
   const [time, setTime] = useState('12:00');
+  const [endTime, setEndTime] = useState<string | undefined>();
   const addEvent = useStore((s) => s.addEvent);
   const updateEvent = useStore((s) => s.updateEvent);
   const sync = useStore((s) => s.settings.syncDeviceCalendar);
   const cycle = useCycle();
-  const dayPhase = isValidDate(date) ? cycle.info(date) : undefined;
+  const dayPhase = cycle.info(date);
 
   const save = () => {
-    if (!title.trim() || !isValidDate(date) || (!allDay && !isValidTime(time))) {
-      Alert.alert('Please check the title and the time (for example 18:30).');
-      return;
-    }
-    const ev = addEvent({ title: title.trim(), date, time: allDay ? undefined : time });
+    const end = !allDay && endTime && endTime > time ? endTime : undefined;
+    const ev = addEvent({ title: title.trim(), date, time: allDay ? undefined : time, endTime: end });
     if (sync) {
       // Also write it to the phone's calendar so it shows up in Apple Calendar.
       defaultCalendarId()
@@ -54,9 +59,22 @@ export default function NewEvent() {
           <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>All day</Text>
           <Switch value={allDay} onValueChange={setAllDay} trackColor={{ true: t.accent }} thumbColor="#fff" />
         </View>
-        {!allDay ? <Field label="Time (HH:MM)" value={time} onChangeText={setTime} keyboardType="numbers-and-punctuation" /> : null}
+        {!allDay ? (
+          <>
+            <TimeField
+              label="Starts"
+              value={time}
+              onChange={(v) => {
+                setTime(v);
+                if (endTime && endTime <= v) setEndTime(plusHour(v));
+              }}
+            />
+            <TimeField label="Ends (optional)" value={endTime} placeholder="Add an end time" defaultValue={plusHour(time)} onChange={setEndTime} onClear={() => setEndTime(undefined)} />
+            {endTime && endTime <= time ? <Text style={{ color: t.warning, fontSize: 13 }}>The end time is before the start, so it will be ignored.</Text> : null}
+          </>
+        ) : null}
       </Card>
-      {dayPhase?.phase === 'period' ? (
+      {dayPhase.phase === 'period' ? (
         <Banner
           icon="water-outline"
           title={dayPhase.predicted ? 'This may be a period day' : 'This is a period day'}

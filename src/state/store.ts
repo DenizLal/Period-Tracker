@@ -33,6 +33,8 @@ export type CalEvent = {
   date: ISODate;
   /** "HH:MM", or undefined for all-day */
   time?: string;
+  /** Optional end time "HH:MM" */
+  endTime?: string;
   /** Id of the copy in the phone's calendar, when synced */
   deviceEventId?: string;
 };
@@ -61,6 +63,9 @@ export type Supplement = { id: string; name: string; time: string };
 
 export type Settings = {
   onboarded: boolean;
+  /** Moods and symptoms the user added themselves. */
+  customMoods: string[];
+  customSymptoms: string[];
   /** 06.11.2026 or 11/06/2026 */
   dateOrder: DateOrder;
   /** True while the app shows made-up example data. */
@@ -91,6 +96,8 @@ export type Settings = {
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   dateOrder: detectDateOrder(),
+  customMoods: [],
+  customSymptoms: [],
   tabs: { calendar: true, health: true, workout: true, food: true },
   mode: 'natural',
   goals: ['general'],

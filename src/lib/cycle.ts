@@ -238,7 +238,9 @@ export function buildContext(input: CycleInput): CycleContext {
 export function dayInfo(ctx: CycleContext, date: ISODate): DayInfo {
   const { starts, input } = ctx;
   let idx = -1;
-  for (let i = 0; i < starts.length; i++) if (starts[i].date <= date) idx = i;
+  // A predicted period only counts for future days. Until it actually starts,
+  // today stays in the current cycle (so a late period shows as day 35, not day 1).
+  for (let i = 0; i < starts.length; i++) if (starts[i].date <= date && (!starts[i].predicted || date > input.today)) idx = i;
   if (idx === -1) return { phase: 'none', predicted: false };
 
   const cur = starts[idx];

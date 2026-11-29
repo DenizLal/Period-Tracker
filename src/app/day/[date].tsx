@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { Text, TextInput } from 'react-native';
 import { ISODate, formatDay } from '../../lib/dates';
 import { useCycle } from '../../state/useCycle';
@@ -14,11 +14,12 @@ export default function DayLog() {
   const { date } = useLocalSearchParams<{ date: ISODate }>();
   const cycle = useCycle();
   const info = cycle.info(date);
-  const note = useStore((s) => s.logs[date]?.note);
   const updateLog = useStore((s) => s.updateLog);
+  const [note, setNote] = useState(useStore.getState().logs[date]?.note ?? '');
 
   return (
-    <ModalScreen title={formatDay(date, { weekday: 'short', day: 'numeric', month: 'short' })}>
+    // Every tap saves right away; "Done" just closes the screen.
+    <ModalScreen title={formatDay(date, { weekday: 'short', day: 'numeric', month: 'short' })} onSave={() => updateLog(date, { note: note.trim() || undefined })} saveLabel="Done" hideCancel>
       {PHASE_LABEL[info.phase] ? (
         <Body muted>
           {info.cycleDay ? `Cycle day ${info.cycleDay} · ` : ''}
@@ -35,12 +36,15 @@ export default function DayLog() {
           multiline
           placeholder="Anything else? (optional)"
           placeholderTextColor={t.muted}
-          defaultValue={note}
-          onEndEditing={(e) => updateLog(date, { note: e.nativeEvent.text || undefined })}
+          value={note}
+          onChangeText={(v) => {
+            setNote(v);
+            updateLog(date, { note: v.trim() || undefined });
+          }}
           style={{ minHeight: 70, color: t.text, fontSize: 15, backgroundColor: t.cardAlt, borderRadius: radius.sm, padding: 12, textAlignVertical: 'top' }}
         />
       </Card>
-      <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>Changes are saved automatically.</Text>
+      <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>Everything you tap is saved immediately.</Text>
     </ModalScreen>
   );
 }

@@ -98,6 +98,12 @@ describe('dayInfo', () => {
     expect(dayInfo(ctx, '2026-10-31')).toMatchObject({ phase: 'period', predicted: true });
   });
 
+  it('keeps counting cycle days when the period is late', () => {
+    const periods = periodsFrom('2026-09-01', [28, 28]); // last start 10-27, expected ~11-24
+    const ctx = buildContext(base({ periods, today: '2026-12-02' }));
+    expect(dayInfo(ctx, '2026-12-02')).toMatchObject({ cycleDay: 37, phase: 'luteal' });
+  });
+
   it('shows no phases in hormonal mode', () => {
     const ctx = buildContext(base({ mode: 'hormonal', periods: periodsFrom('2026-09-01', [28]) }));
     expect(dayInfo(ctx, '2026-09-15').phase).toBe('none');

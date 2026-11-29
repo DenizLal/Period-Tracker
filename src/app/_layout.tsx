@@ -94,6 +94,7 @@ export default function RootLayout() {
           <Stack.Screen name="new-event" options={{ presentation: 'modal' }} />
           <Stack.Screen name="new-workout" options={{ presentation: 'modal' }} />
           <Stack.Screen name="new-meal" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="phase" options={{ presentation: 'modal' }} />
         </Stack>
       </LockGate>
     </SafeAreaProvider>

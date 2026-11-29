@@ -1,4 +1,5 @@
-import React from 'react';
+import { router } from 'expo-router';
+import React, { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import type { Phase } from '../lib/cycle';
 import type { ISODate } from '../lib/dates';
@@ -13,6 +14,34 @@ const FLOWS: { value: Flow; label: string }[] = [
   { value: 'medium', label: 'Medium' },
   { value: 'heavy', label: 'Heavy' },
 ];
+/** "+ Add your own" chip that turns into a small text box. */
+function AddOwn({ placeholder, onAdd }: { placeholder: string; onAdd: (v: string) => void }) {
+  const t = useTheme();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState('');
+  if (!editing) return <Chip label="Add your own" icon="add" onPress={() => setEditing(true)} color={t.muted} />;
+  const submit = () => {
+    const v = text.trim().replace(/^./, (c) => c.toUpperCase());
+    if (v) onAdd(v);
+    setText('');
+    setEditing(false);
+  };
+  return (
+    <TextInput
+      autoFocus
+      value={text}
+      onChangeText={setText}
+      onSubmitEditing={submit}
+      onBlur={submit}
+      placeholder={placeholder}
+      placeholderTextColor={t.muted}
+      returnKeyType="done"
+      maxLength={30}
+      style={{ minWidth: 150, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: t.accent, color: t.text, fontSize: 14 }}
+    />
+  );
+}
+
 const PAIN = ['None', 'Mild', 'Moderate', 'Strong', 'Severe'];
 const ENERGY: { v: number; label: string; icon: IconName }[] = [
   { v: 1, label: 'Exhausted', icon: 'battery-dead' },
@@ -21,8 +50,15 @@ const ENERGY: { v: number; label: string; icon: IconName }[] = [
   { v: 4, label: 'Good', icon: 'battery-full' },
   { v: 5, label: 'Great', icon: 'flash' },
 ];
-export const MOODS = ['Happy', 'Calm', 'Sensitive', 'Irritable', 'Anxious', 'Sad', 'Motivated'];
-export const SYMPTOMS = ['Cramps', 'Bloating', 'Headache', 'Cravings', 'Acne', 'Tender breasts', 'Backache', 'Nausea', 'Poor sleep', 'Digestion'];
+export const MOODS = [
+  'Happy', 'Calm', 'Content', 'Confident', 'Motivated', 'Energetic', 'Hyper-focused', 'Creative', 'Social',
+  'Sensitive', 'Emotional', 'Impatient', 'Irritable', 'Distracted', 'Restless', 'Anxious', 'Stressed', 'Overwhelmed',
+  'Sad', 'Lonely', 'Unmotivated', 'Foggy',
+];
+export const SYMPTOMS = [
+  'Cramps', 'Bloating', 'Headache', 'Migraine', 'Cravings', 'Acne', 'Tender breasts', 'Backache', 'Joint pain',
+  'Nausea', 'Dizziness', 'Fatigue', 'Poor sleep', 'Constipation', 'Diarrhea', 'Hot flashes', 'Chills', 'Low libido',
+];
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   const t = useTheme();
@@ -46,6 +82,9 @@ export function CheckIn({ date, phase, compact }: { date: ISODate; phase?: Phase
   const supplements = useStore((s) => s.supplements);
   const updateLog = useStore((s) => s.updateLog);
   const toggle = useStore((s) => s.toggleInList);
+  const updateSettings = useStore((s) => s.updateSettings);
+  const customMoods = useStore((s) => s.settings.customMoods);
+  const customSymptoms = useStore((s) => s.settings.customSymptoms);
 
   const flow = (
     <Group key="flow" label="Bleeding">
@@ -78,18 +117,33 @@ export function CheckIn({ date, phase, compact }: { date: ISODate; phase?: Phase
   const mood = (
     <Group key="mood" label="Mood">
       <ChipRow>
-        {MOODS.map((m) => (
+        {(compact ? [...MOODS.slice(0, 8), ...(log.mood ?? []).filter((m) => !MOODS.slice(0, 8).includes(m))] : [...MOODS, ...customMoods]).map((m) => (
           <Chip key={m} label={m} selected={log.mood?.includes(m)} onPress={() => toggle(date, 'mood', m)} />
         ))}
+        {compact ? <Chip label="More moods" icon="ellipsis-horizontal" color={t.muted} onPress={() => router.push(`/day/${date}`)} /> : null}
+        {compact ? null : <AddOwn
+          placeholder="Your own mood"
+          onAdd={(v) => {
+            if (!customMoods.includes(v) && !MOODS.includes(v)) updateSettings({ customMoods: [...customMoods, v] });
+            if (!log.mood?.includes(v)) toggle(date, 'mood', v);
+          }}
+        />}
       </ChipRow>
     </Group>
   );
   const symptoms = (
     <Group key="symptoms" label="Symptoms">
       <ChipRow>
-        {SYMPTOMS.map((m) => (
+        {[...SYMPTOMS, ...customSymptoms].map((m) => (
           <Chip key={m} label={m} selected={log.symptoms?.includes(m)} onPress={() => toggle(date, 'symptoms', m)} />
         ))}
+        <AddOwn
+          placeholder="Your own symptom"
+          onAdd={(v) => {
+            if (!customSymptoms.includes(v) && !SYMPTOMS.includes(v)) updateSettings({ customSymptoms: [...customSymptoms, v] });
+            if (!log.symptoms?.includes(v)) toggle(date, 'symptoms', v);
+          }}
+        />
       </ChipRow>
     </Group>
   );

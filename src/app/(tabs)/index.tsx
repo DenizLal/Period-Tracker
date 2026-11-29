@@ -3,58 +3,56 @@ import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ISODate, addDays, diffDays, formatDay, formatRange, monthTitle, startOfMonth, startOfWeek } from '../../lib/dates';
+import { ringModel } from '../../lib/ring';
 import { suggestWorkout, tipOfTheDay } from '../../lib/tips';
-import { useAgenda } from '../../state/useAgenda';
+import { eventTimeLabel, useAgenda } from '../../state/useAgenda';
 import { useCycle } from '../../state/useCycle';
 import { useStore } from '../../state/store';
-import { MonthGrid, WeekStrip, WeekdayHeader } from '../../ui/CalendarParts';
+import { MonthGrid, WeekdayHeader } from '../../ui/CalendarParts';
 import { CheckIn } from '../../ui/CheckIn';
 import { Banner, Body, Button, Card, Divider, Header, IconButton, Row, Screen, SectionLabel, Stat, TipCard, Title } from '../../ui/components';
-import { PHASE_HINT, PHASE_LABEL, useTheme } from '../../ui/theme';
+import { CycleRing } from '../../ui/CycleRing';
+import { HelpButton, useHelp } from '../../ui/Help';
+import { WeekCard } from '../../ui/WeekCard';
+import { useTheme } from '../../ui/theme';
 
 export default function Today() {
   const t = useTheme();
+  const help = useHelp();
   const cycle = useCycle();
   const { today, todayInfo, predictions, alerts, backToRegular: btr, regularity } = cycle;
   const settings = useStore((s) => s.settings);
   const workouts = useStore((s) => s.workouts);
   const log = useStore((s) => s.logs[today]);
-  const meals = useStore((s) => s.meals);
-  const weekStart = startOfWeek(today);
-  const agenda = useAgenda(weekStart, addDays(today, 45));
+  const agenda = useAgenda(addDays(today, -7), addDays(today, 45));
   const todayItems = agenda.byDate(today);
 
   const next = predictions[0];
   const phase = todayInfo.phase;
+  const hormonal = settings.mode === 'hormonal';
+  const weekStart = startOfWeek(today);
   const weekWorkouts = workouts.filter((w) => w.done && w.date >= weekStart && w.date <= today);
-  const kcalToday = meals.filter((m) => m.date === today).reduce((a, m) => a + (m.kcal ?? 0), 0);
+
+  const ring = useMemo(
+    () => (hormonal ? null : ringModel({ today, todayInfo, info: cycle.info, next, cycleLength: cycle.ctx.cycleLength, showFertile: settings.modules.fertility })),
+    [hormonal, today, todayInfo, cycle, next, settings.modules.fertility],
+  );
 
   // Plans in the next 45 days that may land on a period day.
   const headsUp = useMemo(
-    () => agenda.items.filter((i) => i.kind === 'event' && i.date > today && cycle.info(i.date).phase === 'period' && cycle.info(i.date).predicted).slice(0, 2),
+    () => agenda.items.filter((i) => i.kind === 'event' && i.date > today && cycle.info(i.date).phase === 'period' && cycle.info(i.date).predicted).slice(0, 1),
     [agenda.items, cycle, today],
   );
 
   const suggestion = suggestWorkout({ pain: log?.pain, energy: log?.energy, phase, goals: settings.goals, workoutsThisWeek: weekWorkouts.length, dayIndex: diffDays('2026-01-01', today) });
   const tip = tipOfTheDay(phase, diffDays('2026-01-01', today), settings.mode === 'postPill');
-  const hormonal = settings.mode === 'hormonal';
+  const loggedExtras = [...(log?.mood ?? []), ...(log?.symptoms ?? [])];
 
-  let heroTitle: string;
-  let heroSub: string;
-  if (hormonal) {
-    heroTitle = 'Hormonal birth control';
-    heroSub = 'Phase tips are hidden because the pill replaces your natural cycle.';
-  } else if (!todayInfo.cycleDay && !next) {
-    heroTitle = btr?.stage === 'waitingFirst' ? 'Waiting for your first period' : 'Start tracking';
-    heroSub = 'Log a bleeding day and AllTrack will start predicting.';
-  } else if (phase === 'period' && !todayInfo.predicted) {
-    heroTitle = `Period · day ${todayInfo.cycleDay}`;
-    heroSub = PHASE_HINT.period;
-  } else {
-    heroTitle = todayInfo.cycleDay ? `Cycle day ${todayInfo.cycleDay}` : 'Your cycle';
-    heroSub = PHASE_LABEL[phase] ? `${PHASE_LABEL[phase]}${todayInfo.predicted ? ' (estimated)' : ''}. ${PHASE_HINT[phase]}` : '';
-  }
-  const heroColor = hormonal ? t.phase.none : t.phase[phase];
+  const nextLine = !next
+    ? null
+    : ring && ring.daysToNext !== undefined && ring.daysToNext <= 0
+      ? 'Period expected any day now'
+      : `Next period in ~${diffDays(today, next.likely)} days · ${formatRange(next.earliest, next.latest)}`;
 
   return (
     <Screen>
@@ -71,33 +69,39 @@ export default function Today() {
         </Card>
       ) : null}
 
-      {/* ---------- Cycle summary ---------- */}
-      <Card style={{ backgroundColor: hormonal ? t.card : t.phaseSoft[phase] || t.card, borderColor: 'transparent' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: heroColor }} />
-          <Text style={{ color: t.text, fontSize: 22, fontWeight: '800' }}>{heroTitle}</Text>
-        </View>
-        {heroSub ? <Body>{heroSub}</Body> : null}
-        {next && !hormonal ? (
-          <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
-            <Stat value={formatRange(next.earliest, next.latest)} label="Next period (likely)" color={t.phase.period} />
-            <Stat value={diffDays(today, next.likely) <= 0 ? 'Any day' : `~${diffDays(today, next.likely)} days`} label={`${next.confidence} confidence`} />
+      {/* ---------- Cycle ring ---------- */}
+      {ring ? (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ flex: 1, color: t.text, fontSize: 17, fontWeight: '800' }}>Your cycle</Text>
+            <HelpButton {...help.ring} />
           </View>
-        ) : null}
-        {btr ? (
-          <Pressable onPress={() => router.push('/health')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.card, padding: 12, borderRadius: 14 }}>
-            <Ionicons name="trending-up" size={18} color={t.accent} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: t.text, fontWeight: '700' }}>Back to regular: {btr.title}</Text>
-              <Text style={{ color: t.muted, fontSize: 13 }} numberOfLines={2}>
-                {btr.body}
-              </Text>
+          <CycleRing model={ring} onPressCenter={() => router.push(`/phase?phase=${ring.days[ring.today - 1]?.phase ?? phase}`)} />
+          {nextLine ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              <Ionicons name="water" size={16} color={t.phase.period} />
+              <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>{nextLine}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color={t.muted} />
-          </Pressable>
-        ) : null}
-        {!todayInfo.cycleDay && !hormonal ? <Button label="Log period today" icon="water" onPress={() => useStore.getState().updateLog(today, { flow: 'medium' })} /> : null}
-      </Card>
+          ) : null}
+          {btr ? (
+            <Pressable onPress={() => router.push('/health')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.cardAlt, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14 }}>
+              <Ionicons name="trending-up" size={18} color={t.accent} />
+              <Text style={{ flex: 1, color: t.text, fontWeight: '600' }} numberOfLines={1}>
+                After the pill: {btr.title}
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color={t.muted} />
+            </Pressable>
+          ) : null}
+        </Card>
+      ) : (
+        <Card>
+          <Title>{hormonal ? 'Hormonal birth control' : btr?.stage === 'waitingFirst' ? 'Waiting for your first period' : 'Start tracking'}</Title>
+          <Body muted>
+            {hormonal ? 'Cycle phases are hidden because hormonal birth control replaces your natural cycle.' : btr?.body ?? 'Log your period and AllTrack will start predicting.'}
+          </Body>
+          {!hormonal ? <Button label="My period started today" icon="water" onPress={() => useStore.getState().updateLog(today, { flow: 'medium' })} /> : null}
+        </Card>
+      )}
 
       {alerts
         .filter((a) => a.level === 'warning')
@@ -105,40 +109,41 @@ export default function Today() {
           <Banner key={a.id} level="warning" title={a.title} body={a.body} />
         ))}
       {headsUp.map((h) => (
-        <Banner key={h.id} icon="airplane-outline" title={`Heads-up: ${h.title}`} body={`${formatDay(h.date, { weekday: 'short', day: 'numeric', month: 'short' })} may fall on your period. Plan supplies or a lighter schedule.`} />
+        <Banner key={h.id} icon="calendar-outline" title={`Heads-up: ${h.title}`} body={`${formatDay(h.date, { weekday: 'short', day: 'numeric', month: 'short' })} may fall on your period.`} />
       ))}
 
-      {/* ---------- This week ---------- */}
-      <SectionLabel>This week</SectionLabel>
-      <Card>
-        <WeekStrip anchor={today} info={cycle.info} today={today} dotsFor={agenda.count} onSelect={(d) => router.push(`/day/${d}`)} />
-        <Divider />
-        <View style={{ flexDirection: 'row' }}>
-          {settings.tabs.workout ? <Stat value={`${weekWorkouts.length}`} label="Workouts done" /> : null}
-          <Stat value={`${agenda.items.filter((i) => i.kind === 'event' && i.date >= weekStart && i.date <= addDays(weekStart, 6)).length}`} label="Plans this week" />
-          {settings.tabs.food ? <Stat value={kcalToday ? `${kcalToday}` : '–'} label="kcal today" /> : null}
-        </View>
-      </Card>
+      {/* ---------- Next 7 days ---------- */}
+      <WeekCard today={today} items={agenda.items} info={cycle.info} next={next} showFertile={settings.modules.fertility && !hormonal} showWorkouts={settings.tabs.workout} />
 
       {/* ---------- Today's check-in ---------- */}
-      <SectionLabel right={<Text onPress={() => router.push(`/day/${today}`)} style={{ color: t.accent, fontWeight: '700' }}>All options ›</Text>}>How are you today?</SectionLabel>
+      <SectionLabel>How are you today?</SectionLabel>
       <Card>
         <CheckIn date={today} phase={phase} compact />
+        {loggedExtras.length ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.cardAlt, padding: 10, borderRadius: 12 }}>
+            <Ionicons name="checkmark-circle" size={18} color={t.success} />
+            <Text style={{ flex: 1, color: t.text, fontSize: 14 }} numberOfLines={2}>
+              Logged: {loggedExtras.join(', ')}
+            </Text>
+          </View>
+        ) : null}
+        <Button kind="soft" icon="add-circle-outline" label="Mood, symptoms & more" onPress={() => router.push(`/day/${today}`)} />
+        <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>Everything you tap is saved immediately.</Text>
       </Card>
 
-      {/* ---------- Agenda ---------- */}
-      <SectionLabel right={<Text onPress={() => router.push(`/new-event?date=${today}`)} style={{ color: t.accent, fontWeight: '700' }}>+ Add</Text>}>{"Today's plan"}</SectionLabel>
+      {/* ---------- Today's plan ---------- */}
+      <SectionLabel>{"Today's plan"}</SectionLabel>
       <Card>
-        {todayItems.length === 0 ? <Body muted>Nothing planned. Enjoy a calm day.</Body> : null}
+        {todayItems.length === 0 ? <Body muted>Nothing planned today.</Body> : null}
         {todayItems.map((i) =>
           i.kind === 'event' ? (
-            <Row key={i.id} icon="time-outline" iconColor={i.color ?? t.accent} title={i.title} subtitle={i.time ?? 'All day'} />
+            <Row key={i.id} icon="calendar" iconColor={i.color ?? t.accent} title={i.title} subtitle={eventTimeLabel(i)} />
           ) : (
             <Row
               key={i.id}
-              icon="barbell-outline"
+              icon="barbell"
               iconColor={t.success}
-              title={`Workout: ${i.title}`}
+              title={i.title}
               subtitle={i.workout.done ? 'Done ✓' : 'Planned'}
               right={!i.workout.done ? <Button kind="soft" label="Done" onPress={() => useStore.getState().updateWorkout(i.id, { done: true })} /> : undefined}
             />
@@ -148,24 +153,26 @@ export default function Today() {
           <QuickAction icon="calendar-outline" label="Event" onPress={() => router.push(`/new-event?date=${today}`)} />
           {settings.tabs.workout ? <QuickAction icon="barbell-outline" label="Workout" onPress={() => router.push(`/new-workout?date=${today}`)} /> : null}
           {settings.tabs.food ? <QuickAction icon="restaurant-outline" label="Meal" onPress={() => router.push(`/new-meal?date=${today}`)} /> : null}
-          <QuickAction icon="water-outline" label="Symptoms" onPress={() => router.push(`/day/${today}`)} />
         </View>
       </Card>
 
-      {/* ---------- Suggestions ---------- */}
+      {/* ---------- Suggestion ---------- */}
       {settings.tabs.workout ? (
         <>
           <SectionLabel>Suggested for you</SectionLabel>
           <Card onPress={() => router.push(`/new-workout?date=${today}`)}>
             <Row icon="sparkles" iconColor={t.success} title={suggestion.title} subtitle={suggestion.detail} right={<Ionicons name="add-circle" size={26} color={t.accent} />} />
-            <Text style={{ color: t.muted, fontSize: 12 }}>Based on how you feel today{log?.energy || log?.pain ? '' : ' (log energy and pain for a better match)'}. No workout is off-limits in any phase.</Text>
+            <Text style={{ color: t.muted, fontSize: 12 }}>{log?.energy || log?.pain ? 'Based on how you feel today.' : 'Log your energy and pain for a better match.'}</Text>
           </Card>
         </>
       ) : null}
 
       {/* ---------- This month ---------- */}
-      <SectionLabel>{monthTitle(today)}</SectionLabel>
       <Card onPress={settings.tabs.calendar ? () => router.push('/calendar') : undefined}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ flex: 1, color: t.text, fontSize: 17, fontWeight: '800' }}>{monthTitle(today)}</Text>
+          <HelpButton {...help.calendar} />
+        </View>
         <WeekdayHeader />
         <MonthGrid month={startOfMonth(today)} info={cycle.info} today={today} size={36} dotsFor={agenda.count} onSelect={(d: ISODate) => router.push(`/day/${d}`)} />
         {!hormonal ? (
@@ -186,7 +193,7 @@ export default function Today() {
       <SectionLabel>Tip of the day</SectionLabel>
       <TipCard tip={tip} />
 
-      <Title style={{ fontSize: 12, color: t.muted, fontWeight: '500', textAlign: 'center' }}>AllTrack gives general information, not medical advice or contraception.</Title>
+      <Text style={{ fontSize: 12, color: t.muted, textAlign: 'center' }}>AllTrack gives general information, not medical advice or contraception.</Text>
     </Screen>
   );
 }
