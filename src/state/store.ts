@@ -60,6 +60,8 @@ export type Supplement = { id: string; name: string; time: string };
 
 export type Settings = {
   onboarded: boolean;
+  /** True while the app shows made-up example data. */
+  sampleData?: boolean;
   tabs: Record<TabKey, boolean>;
   mode: CycleMode;
   lastPillDate?: ISODate;
@@ -169,7 +171,7 @@ export const useStore = create<State & Actions>()(
       removeMeal: (id) => set((s) => ({ meals: s.meals.filter((m) => m.id !== id) })),
       addSupplement: (sup) => set((s) => ({ supplements: [...s.supplements, { ...sup, id: uid() }] })),
       removeSupplement: (id) => set((s) => ({ supplements: s.supplements.filter((x) => x.id !== id) })),
-      loadSampleData: () => set((s) => ({ ...sampleData(), settings: { ...s.settings, onboarded: true } })),
+      loadSampleData: () => set((s) => ({ ...sampleData(), settings: { ...s.settings, onboarded: true, sampleData: true } })),
       resetAll: () => set({ ...initial }),
     }),
     {

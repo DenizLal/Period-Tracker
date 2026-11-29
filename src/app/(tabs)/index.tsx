@@ -64,6 +64,13 @@ export default function Today() {
         right={<IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />}
       />
 
+      {settings.sampleData ? (
+        <Card style={{ backgroundColor: t.warningSoft, borderColor: 'transparent' }}>
+          <Row icon="flask-outline" iconColor={t.warning} title="You're looking at example data" subtitle="Everything here is made up so you can explore the app." />
+          <Button label="Start with my own data" onPress={() => useStore.getState().resetAll()} />
+        </Card>
+      ) : null}
+
       {/* ---------- Cycle summary ---------- */}
       <Card style={{ backgroundColor: hormonal ? t.card : t.phaseSoft[phase] || t.card, borderColor: 'transparent' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

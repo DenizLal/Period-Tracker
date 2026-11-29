@@ -180,11 +180,16 @@ export default function Onboarding() {
       </ScrollView>
       <View style={{ padding: 20, gap: 10 }}>
         <Button
-          label={step === STEPS - 1 ? 'Start using AllTrack' : step === 2 && !lastPeriod ? 'Skip' : 'Continue'}
+          label={step === STEPS - 1 ? 'Start using AllTrack' : step === 0 ? 'Set up my tracker' : step === 2 && !lastPeriod ? 'Skip' : 'Continue'}
           onPress={() => (step === STEPS - 1 ? finish() : canNext && setStep(step + 1))}
           style={{ opacity: canNext ? 1 : 0.5 }}
         />
-        {step === 0 ? <Button kind="plain" label="Explore with sample data" onPress={() => finish(true)} /> : null}
+        {step === 0 ? (
+          <>
+            <Button kind="plain" label="Just look around first" onPress={() => finish(true)} />
+            <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center', marginTop: -6 }}>Shows the app with made-up example data. You can switch to your own data any time.</Text>
+          </>
+        ) : null}
         {step > 0 ? <Button kind="plain" label="Back" onPress={() => setStep(step - 1)} /> : null}
       </View>
     </SafeAreaView>
