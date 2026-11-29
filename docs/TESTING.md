@@ -36,6 +36,8 @@ You'll run the app through **Expo Go**, a free app that opens apps still in deve
 - **Calendar**: swipe sideways to change month or week. In week view, use + / − or pinch to zoom the hours. The arrows at the top or bottom of the grid show plans that are out of view. *Cycle on/off* hides your cycle colors. Tap *Calendar* in the bottom bar to get back to the month view.
 - **Reminders** tab: pills, supplements and anything else, every day or only on chosen days, at one or more times. Tick them off when done. They only show in the Calendar if you switch on *Show reminders in Calendar*.
 - **Cycle** tab: a calendar with only your cycle on it.
+- **Reminders** tab also has a **To-do** list, and **Food** has a **Shopping list**: type, press Enter, tick off.
+- Forgot what something means? Settings → **How AllTrack works** explains every page, color and symbol. The color styles are under Settings → **Appearance**.
 
 ## Known limits of this test version
 - Apple Health / watch data needs the paid Apple developer account. It's planned for the next version.

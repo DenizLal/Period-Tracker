@@ -52,6 +52,7 @@ export type CalEvent = {
   /** Optional end time "HH:MM" */
   endTime?: string;
   categoryId?: string;
+  note?: string;
   /** Id of the copy in the phone's calendar, when synced */
   deviceEventId?: string;
 };
@@ -92,6 +93,10 @@ export type Meal = {
   carbs?: number;
   fat?: number;
 };
+
+/** A line on the to-do list or the shopping list. */
+export type ListItem = { id: string; title: string; done: boolean };
+export type ListKey = 'todos' | 'shopping';
 
 /** Old supplement format (before reminders); only read when migrating. */
 export type Supplement = { id: string; name: string; time: string };
@@ -186,6 +191,8 @@ type UserData = {
   workouts: Workout[];
   meals: Meal[];
   reminders: Reminder[];
+  todos: ListItem[];
+  shopping: ListItem[];
 };
 
 type State = UserData & {
@@ -213,6 +220,10 @@ type Actions = {
   removeReminder: (id: string) => void;
   /** Marks one time of a reminder as taken/done on a date (or undoes it). */
   toggleReminderDone: (id: string, date: ISODate, time: string) => void;
+  addListItem: (list: ListKey, title: string) => void;
+  toggleListItem: (list: ListKey, id: string) => void;
+  removeListItem: (list: ListKey, id: string) => void;
+  clearDone: (list: ListKey) => void;
   saveCategory: (c: EventCategory) => void;
   removeCategory: (id: string) => void;
   /** Starts the tour with practice data. */
@@ -233,6 +244,8 @@ const initial: State = {
   workouts: [],
   meals: [],
   reminders: [],
+  todos: [],
+  shopping: [],
   guide: { active: false, step: 0, done: false },
 };
 
@@ -287,6 +300,10 @@ export const useStore = create<State & Actions>()(
             return { ...r, done };
           }),
         })),
+      addListItem: (list, title) => set((s) => ({ [list]: [...s[list], { id: uid(), title, done: false }] })),
+      toggleListItem: (list, id) => set((s) => ({ [list]: s[list].map((x) => (x.id === id ? { ...x, done: !x.done } : x)) })),
+      removeListItem: (list, id) => set((s) => ({ [list]: s[list].filter((x) => x.id !== id) })),
+      clearDone: (list) => set((s) => ({ [list]: s[list].filter((x) => !x.done) })),
       saveCategory: (c) =>
         set((s) => {
           const exists = s.settings.categories.some((x) => x.id === c.id);
@@ -301,7 +318,7 @@ export const useStore = create<State & Actions>()(
       startGuide: () =>
         set((s) => ({
           // Keep the user's real data safe if the tour is replayed later.
-          guideBackup: s.settings.onboarded ? { settings: s.settings, logs: s.logs, events: s.events, workouts: s.workouts, meals: s.meals, reminders: s.reminders } : undefined,
+          guideBackup: s.settings.onboarded ? { settings: s.settings, logs: s.logs, events: s.events, workouts: s.workouts, meals: s.meals, reminders: s.reminders, todos: s.todos, shopping: s.shopping } : undefined,
           ...practiceData(),
           settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme, onboarded: true, nutrition: PRACTICE_NUTRITION },
           guide: { active: true, step: 0, done: false, baseline: undefined },
@@ -330,6 +347,8 @@ export const useStore = create<State & Actions>()(
           ...current,
           ...rest,
           reminders: p.reminders ?? migrateReminders(supplements ?? [], old),
+          todos: p.todos ?? [],
+          shopping: p.shopping ?? [],
           guide: { ...initial.guide, ...p.guide },
           settings: {
             ...DEFAULT_SETTINGS,
@@ -391,5 +410,14 @@ function practiceData(): Omit<State, 'settings' | 'guide'> {
     { id: uid(), title: 'Vitamin D', kind: 'supplement', times: ['08:00'], repeat: 'daily', start: addDays(t, -10), note: '1 capsule', notify: false, done: [doneKey(addDays(t, -1), '08:00')] },
     { id: uid(), title: 'Iron', kind: 'supplement', times: ['20:00'], repeat: 'weekdays', weekdays: [1, 3, 5], start: addDays(t, -10), notify: false },
   ];
-  return { logs, workouts, events, meals, reminders };
+  const todos: ListItem[] = [
+    { id: uid(), title: 'Book dentist appointment', done: false },
+    { id: uid(), title: 'Call mum', done: true },
+  ];
+  const shopping: ListItem[] = [
+    { id: uid(), title: 'Spinach', done: false },
+    { id: uid(), title: 'Greek yogurt', done: false },
+    { id: uid(), title: 'Lentils', done: true },
+  ];
+  return { logs, workouts, events, meals, reminders, todos, shopping };
 }

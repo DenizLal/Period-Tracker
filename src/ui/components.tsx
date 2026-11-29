@@ -56,7 +56,7 @@ export function labelFont(t: Theme): TextStyle {
   return t.font.label ? { fontFamily: t.font.label, fontWeight: 'normal', letterSpacing: 1.6 } : { fontWeight: '700', letterSpacing: 0.8 };
 }
 
-export function Screen({ children, scroll = true, edges = ['top'] }: { children: React.ReactNode; scroll?: boolean; edges?: ('top' | 'bottom')[] }) {
+export function Screen({ children, scroll = true, edges = ['top'], scrollRef }: { children: React.ReactNode; scroll?: boolean; edges?: ('top' | 'bottom')[]; scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>> }) {
   const t = useTheme();
   // While the guide panel is open, leave room so the last items can scroll above it.
   const guideOpen = useStore((s) => s.guide.active && !s.guide.minimized);
@@ -64,7 +64,7 @@ export function Screen({ children, scroll = true, edges = ['top'] }: { children:
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.bg }}>
       <Backdrop />
       {scroll ? (
-        <ScrollView contentContainerStyle={{ padding: space(4), paddingBottom: guideOpen ? 340 : space(12), gap: space(4) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <ScrollView ref={scrollRef} contentContainerStyle={{ padding: space(4), paddingBottom: guideOpen ? 340 : space(12), gap: space(4) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {children}
         </ScrollView>
       ) : (

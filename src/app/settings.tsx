@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as LocalAuthentication from 'expo-local-authentication';
-import React from 'react';
+import React, { useState } from 'react';
 import { router } from 'expo-router';
 import { Alert, Platform, Pressable, Switch, Text } from 'react-native';
 import { requestPermission } from '../lib/notifications';
@@ -12,7 +12,7 @@ import { GOALS, MODES, toggleGoal } from '../ui/options';
 import { ThemePicker } from '../ui/ThemePicker';
 import { CalendarSyncSettings } from '../ui/CalendarSyncSettings';
 import { DateField } from '../ui/DateField';
-import { useCardTheme, useTheme } from '../ui/theme';
+import { THEMES, useCardTheme, useTheme } from '../ui/theme';
 import { addDays, formatNumeric, today } from '../lib/dates';
 
 /** Alert-based confirm on phones; runs directly on web, where Alert has no buttons. */
@@ -44,6 +44,7 @@ export default function Settings() {
   const reminders = useStore((x) => x.reminders);
   const categories = useStore((x) => x.settings.categories);
   const { updateSettings, updateModules, setTab, startGuide, resetAll } = useStore.getState();
+  const [looksOpen, setLooksOpen] = useState(false);
   const openReminders = () => {
     router.back();
     router.navigate('/reminders');
@@ -56,10 +57,44 @@ export default function Settings() {
 
   return (
     <ModalScreen title="Settings">
-      <SectionLabel>Appearance</SectionLabel>
+      {/* Appearance: folded away until you tap it */}
       <Card>
-        <Body muted>Choose the look of your app. It changes right away.</Body>
-        <ThemePicker />
+        <Row
+          icon="color-palette-outline"
+          title="Appearance"
+          subtitle={`Color style: ${THEMES.find((x) => x.id === s.theme)?.name ?? 'Soft Aura'}`}
+          onPress={() => setLooksOpen(!looksOpen)}
+          right={<Ionicons name={looksOpen ? 'chevron-up' : 'chevron-down'} size={18} color={ct.muted} />}
+        />
+        {looksOpen ? (
+          <>
+            <Body muted>Choose the color style of your app. It changes right away.</Body>
+            <ThemePicker />
+          </>
+        ) : null}
+      </Card>
+
+      <SectionLabel>Help</SectionLabel>
+      <Card>
+        <Row
+          icon="book-outline"
+          iconColor={ct.accent}
+          title="How AllTrack works"
+          subtitle="What every page, color and symbol means"
+          onPress={() => router.push('/help')}
+          right={<Ionicons name="chevron-forward" size={18} color={ct.muted} />}
+        />
+        <Row
+          icon="school-outline"
+          iconColor={ct.accent}
+          title="Replay the guided tour"
+          subtitle="Try everything again with practice data"
+          onPress={() => {
+            startGuide();
+            router.dismissAll();
+          }}
+          right={<Ionicons name="chevron-forward" size={18} color={ct.muted} />}
+        />
       </Card>
 
       <SectionLabel>Bottom bar</SectionLabel>
@@ -203,17 +238,8 @@ export default function Settings() {
         <Body muted>Your data is stored only on this phone. No ads, no tracking. Encrypted cloud backup comes in a later version.</Body>
       </Card>
 
-      <SectionLabel>Help & data</SectionLabel>
+      <SectionLabel>Data</SectionLabel>
       <Card>
-        <Button
-          kind="soft"
-          icon="school-outline"
-          label="Replay the guide"
-          onPress={() => {
-            startGuide();
-            router.dismissAll();
-          }}
-        />
         <Button
           kind="plain"
           icon="trash-outline"

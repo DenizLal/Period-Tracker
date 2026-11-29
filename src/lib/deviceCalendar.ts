@@ -9,7 +9,7 @@ import { ISODate, addDays, fromISO, toISO } from './dates';
 
 export type DeviceEvent = { id: string; title: string; date: ISODate; time?: string; endTime?: string; calendarColor?: string; calendarId?: string };
 export type DeviceCalendar = { id: string; title: string; color?: string; source?: string; writable: boolean };
-type EventData = { title: string; date: ISODate; time?: string; endTime?: string };
+type EventData = { title: string; date: ISODate; time?: string; endTime?: string; note?: string };
 
 export const deviceCalendarSupported = Platform.OS === 'ios' || Platform.OS === 'android';
 
@@ -81,7 +81,7 @@ function toDetails(ev: EventData) {
     start.setHours(0, 0, 0, 0);
     end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
   }
-  return { title: ev.title, startDate: start, endDate: end, allDay: !ev.time, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+  return { title: ev.title, notes: ev.note, startDate: start, endDate: end, allDay: !ev.time, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
 }
 
 export async function createEvent(calendarId: string, ev: EventData): Promise<string> {

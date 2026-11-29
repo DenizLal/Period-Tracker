@@ -6,7 +6,8 @@ import { tipsFor } from '../../lib/tips';
 import { useCycle } from '../../state/useCycle';
 import { Meal, useStore } from '../../state/store';
 import { CalorieCard } from '../../ui/CalorieCard';
-import { Body, Button, Card, Header, IconButton, Row, Screen } from '../../ui/components';
+import { Checklist } from '../../ui/Checklist';
+import { Body, Button, Card, Header, IconButton, Row, Screen, SectionLabel } from '../../ui/components';
 import { TipsButton } from '../../ui/TipsButton';
 import { useCardTheme, useTheme } from '../../ui/theme';
 
@@ -78,6 +79,9 @@ export default function Food() {
           </Card>
         );
       })}
+
+      <SectionLabel>Shopping list</SectionLabel>
+      <Checklist list="shopping" placeholder="Add an item and press Enter" suggestions={['Spinach', 'Lentils', 'Eggs', 'Greek yogurt', 'Oats', 'Salmon', 'Bananas', 'Nuts']} />
 
       <TipsButton tips={tipsFor('food', todayInfo.phase)} title="Food tips for this phase" />
 

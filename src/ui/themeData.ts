@@ -70,7 +70,8 @@ const plum: Theme = {
   phase: PLUM_PHASE, phaseSoft: soft(PLUM_PHASE, '33'), evidence: EVIDENCE_DARK,
   todayBg: '#FBEDE4', todayText: '#5B3F49', tabBg: '#6E4A57', tabActive: '#F2B18E', tabInactive: 'rgba(251,237,228,.6)',
   font: PLUM_FONTS, backdrop: { colors: ['#8C6672', '#77525F'], blobs: [] },
-  calendarStyle: 'outline', ringStyle: 'arc', ringCardPlain: true,
+  // The ring sits on a light cream card instead of the dark plum background.
+  calendarStyle: 'outline', ringStyle: 'arc', ringCardPlain: false,
 };
 plum.cardSurface = {
   ...plum, dark: false, text: '#5B3F49', muted: '#9A7E86', cardAlt: 'rgba(91,63,73,.08)', border: 'rgba(91,63,73,.12)',
@@ -136,18 +137,19 @@ const glow: Theme = {
 const PINK_PHASE: PhaseColors = { period: '#B03F56', follicular: '#5E9677', fertile: '#C3A9EA', ovulation: '#6E44A8', luteal: '#E8955A', none: 'rgba(255,255,255,.4)' };
 const pinkGlass: Theme = {
   id: 'pinkglass', name: 'Dusty Pink Glass', dark: false,
-  bg: '#E2AEAF', card: 'rgba(255,255,255,.32)', cardAlt: 'rgba(255,255,255,.42)', text: '#2E2224', muted: 'rgba(46,34,36,.6)', border: 'rgba(255,255,255,.6)',
-  accent: '#8E3F4E', accentSoft: 'rgba(255,255,255,.45)', onAccent: '#FFFFFF', chipOn: '#1F1A1B', chipOnText: '#FFFFFF',
+  // Frostier, lighter glass: whiter cards and a softer pink background.
+  bg: '#E9BDBC', card: 'rgba(255,255,255,.5)', cardAlt: 'rgba(255,255,255,.58)', text: '#2E2224', muted: 'rgba(46,34,36,.6)', border: 'rgba(255,255,255,.8)',
+  accent: '#8E3F4E', accentSoft: 'rgba(255,255,255,.55)', onAccent: '#FFFFFF', chipOn: '#1F1A1B', chipOnText: '#FFFFFF',
   success: '#5E7F5B', warning: '#8E5A22', warningSoft: 'rgba(255,255,255,.45)',
   phase: PINK_PHASE, phaseSoft: { ...soft(PINK_PHASE, '30'), fertile: 'rgba(255,255,255,.4)' }, evidence: EVIDENCE_LIGHT,
   todayBg: '#1F1A1B', todayText: '#FFFFFF', tabBg: 'rgba(238,204,203,.98)', tabActive: '#1F1A1B', tabInactive: 'rgba(46,34,36,.5)',
   font: { head: 'DMSans_300Light', month: 'DMSans_300Light', label: 'DMSans_500Medium', labelUpper: true },
   backdrop: {
-    colors: ['#EBC6C3', '#D69A9D'],
+    colors: ['#F2D3D0', '#E0AAAC'],
     blobs: [
-      { x: 80, y: 22, r: 22, color: '#FFE4E6', opacity: 0.95 },
-      { x: 80, y: 22, r: 34, color: '#EC9AA8', opacity: 0.6 },
-      { x: 18, y: 96, r: 45, color: '#FFFFFF', opacity: 0.3 },
+      { x: 80, y: 22, r: 22, color: '#FFEEF0', opacity: 0.95 },
+      { x: 80, y: 22, r: 34, color: '#F0AAB6', opacity: 0.5 },
+      { x: 18, y: 96, r: 45, color: '#FFFFFF', opacity: 0.45 },
     ],
   },
   calendarStyle: 'soft', ringStyle: 'arc',

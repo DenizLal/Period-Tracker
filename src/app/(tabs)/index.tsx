@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ISODate, addDays, diffDays, formatDay, formatRange, monthTitle, startOfMonth, startOfWeek, today as todayISO } from '../../lib/dates';
 import { ringModel } from '../../lib/ring';
 import { suggestWorkout } from '../../lib/tips';
@@ -32,22 +32,37 @@ export default function Today() {
   const base = startOfMonth(day);
   const agenda = useAgenda(addDays(base, -10), addDays(base, 50));
 
+  // The small "How are you today?" bubble scrolls down to the check-in card.
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const pagerY = useRef(0);
+  const checkInY = useRef(0);
+  const jumpToCheckIn = () => scroll.current?.scrollTo({ y: Math.max(0, pagerY.current + checkInY.current - 8), animated: true });
+
   return (
-    <Screen>
+    <Screen scrollRef={scroll}>
       <Header
         subtitle={formatDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: day.slice(0, 4) !== today.slice(0, 4) ? 'numeric' : undefined })}
         title={dayLabel(day, today)}
         right={<IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />}
       />
       <DaySwitcher day={day} today={today} onMove={(n) => setDay((d) => addDays(d, n))} onToday={() => setDay(today)} />
-      <Pager
-        onChange={(dir) => setDay((d) => addDays(d, dir))}
-        render={(o) => (
-          <View style={{ gap: space(4) }}>
-            <DayPage date={addDays(day, o)} cycle={cycle} agenda={agenda} showMonth={months} />
-          </View>
-        )}
-      />
+      <View onLayout={(e) => (pagerY.current = e.nativeEvent.layout.y)}>
+        <Pager
+          onChange={(dir) => setDay((d) => addDays(d, dir))}
+          render={(o) => (
+            <View style={{ gap: space(4) }}>
+              <DayPage
+                date={addDays(day, o)}
+                cycle={cycle}
+                agenda={agenda}
+                showMonth={months}
+                onJumpToCheckIn={jumpToCheckIn}
+                onCheckInLayout={o === 0 ? (y) => (checkInY.current = y) : undefined}
+              />
+            </View>
+          )}
+        />
+      </View>
     </Screen>
   );
 }
@@ -82,7 +97,21 @@ type Cycle = ReturnType<typeof useCycle>;
 type Agenda = ReturnType<typeof useAgenda>;
 
 /** Everything for one day: cycle ring, next 7 days, calories, check-in and plans. */
-function DayPage({ date, cycle, agenda, showMonth }: { date: ISODate; cycle: Cycle; agenda: Agenda; showMonth: boolean }) {
+function DayPage({
+  date,
+  cycle,
+  agenda,
+  showMonth,
+  onJumpToCheckIn,
+  onCheckInLayout,
+}: {
+  date: ISODate;
+  cycle: Cycle;
+  agenda: Agenda;
+  showMonth: boolean;
+  onJumpToCheckIn: () => void;
+  onCheckInLayout?: (y: number) => void;
+}) {
   const t = useTheme();
   const ct = useCardTheme();
   const help = useHelp();
@@ -134,24 +163,41 @@ function DayPage({ date, cycle, agenda, showMonth }: { date: ISODate; cycle: Cyc
 
   return (
     <>
+      {/* ---------- Shortcut to the check-in further down ---------- */}
+      {!isFuture ? (
+        <Pressable
+          onPress={onJumpToCheckIn}
+          accessibilityRole="button"
+          accessibilityLabel={isToday ? 'Go to how are you today' : 'Go to the check-in of this day'}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 16, opacity: pressed ? 0.8 : 1 })}
+        >
+          <Ionicons name={loggedExtras.length || log?.energy ? 'checkmark-circle' : 'happy-outline'} size={20} color={loggedExtras.length || log?.energy ? ct.success : ct.accent} />
+          <Text style={{ flex: 1, color: ct.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>
+            {loggedExtras.length ? `Logged: ${loggedExtras.join(', ')}` : isToday ? 'How are you today?' : 'How were you this day?'}
+          </Text>
+          <Text style={{ color: ct.accent, fontSize: 13, fontWeight: '700' }}>{loggedExtras.length ? 'Edit' : 'Check in'}</Text>
+          <Ionicons name="chevron-down" size={16} color={ct.accent} />
+        </Pressable>
+      ) : null}
+
       {/* ---------- Cycle ring ---------- */}
       {ring ? (
         <Card plain tint={t.phase.period}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={{ flex: 1, color: t.text, fontSize: 17, fontWeight: '800' }}>{isToday ? 'Your cycle' : `Your cycle · ${label}`}</Text>
+            <Text style={{ flex: 1, color: ct.text, fontSize: 17, fontWeight: '800' }}>{isToday ? 'Your cycle' : `Your cycle · ${label}`}</Text>
             <HelpButton {...help.ring} highlight={isToday && !settings.seenRingHelp} onOpen={() => useStore.getState().updateSettings({ seenRingHelp: true })} />
           </View>
           <CycleRing model={ring} onPressCenter={() => router.push(`/phase?phase=${ring.days[ring.today - 1]?.phase ?? phase}`)} />
           {nextLine ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
               <Ionicons name={isToday ? 'water' : 'information-circle-outline'} size={16} color={isToday ? t.phase.period : t.muted} />
-              <Text style={{ color: isToday ? t.text : t.muted, fontSize: 15, fontWeight: '600' }}>{nextLine}</Text>
+              <Text style={{ color: isToday ? ct.text : ct.muted, fontSize: 15, fontWeight: '600' }}>{nextLine}</Text>
             </View>
           ) : null}
           {btr && isToday ? (
-            <Pressable onPress={() => router.push('/health')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.cardAlt, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14 }}>
+            <Pressable onPress={() => router.push('/health')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: ct.cardAlt, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14 }}>
               <Ionicons name="trending-up" size={18} color={t.accent} />
-              <Text style={{ flex: 1, color: t.text, fontWeight: '600' }} numberOfLines={1}>
+              <Text style={{ flex: 1, color: ct.text, fontWeight: '600' }} numberOfLines={1}>
                 After the pill: {btr.title}
               </Text>
               <Ionicons name="chevron-forward" size={16} color={t.muted} />
@@ -178,13 +224,14 @@ function DayPage({ date, cycle, agenda, showMonth }: { date: ISODate; cycle: Cyc
       ))}
 
       {/* ---------- 7 days from this day ---------- */}
-      <WeekCard start={date} today={today} items={agenda.items} info={cycle.info} next={next} showFertile={settings.modules.fertility && !hormonal} showWorkouts={settings.tabs.workout} />
+      {/* Starts at today and opens on the day you swiped to */}
+      <WeekCard key={date} start={today} focus={date} today={today} items={agenda.items} info={cycle.info} next={next} showFertile={settings.modules.fertility && !hormonal} showWorkouts={settings.tabs.workout} />
 
       {settings.tabs.food ? <CalorieCard date={date} compact /> : null}
 
       {/* ---------- Check-in (not for days that have not happened yet) ---------- */}
       {!isFuture ? (
-        <>
+        <View style={{ gap: space(4) }} onLayout={(e) => onCheckInLayout?.(e.nativeEvent.layout.y)}>
           <SectionLabel>{isToday ? 'How are you today?' : `How were you · ${label}`}</SectionLabel>
           <Card>
             <CheckIn date={date} phase={phase} compact />
@@ -199,7 +246,7 @@ function DayPage({ date, cycle, agenda, showMonth }: { date: ISODate; cycle: Cyc
             <Button kind="soft" icon="add-circle-outline" label="Mood, symptoms & more" onPress={() => router.push(`/day/${date}`)} />
             <Text style={{ color: ct.muted, fontSize: 12, textAlign: 'center' }}>Everything you tap is saved immediately.</Text>
           </Card>
-        </>
+        </View>
       ) : null}
 
       {/* ---------- Plans of this day ---------- */}

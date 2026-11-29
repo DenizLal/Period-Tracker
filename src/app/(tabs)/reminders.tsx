@@ -8,6 +8,7 @@ import { useStore } from '../../state/store';
 import { useCycle } from '../../state/useCycle';
 import { MonthGrid, WeekdayHeader } from '../../ui/CalendarParts';
 import { Body, Button, Card, Chip, ChipRow, Header, IconButton, Row, Screen, SectionLabel } from '../../ui/components';
+import { Checklist } from '../../ui/Checklist';
 import { Pager } from '../../ui/Pager';
 import { reminderLook } from '../../ui/reminderLook';
 import { formatTime } from '../../ui/TimeField';
@@ -121,6 +122,9 @@ export default function Reminders() {
           <DueList reminders={list} date={selected} today={today} />
         </>
       )}
+
+      <SectionLabel>To-do</SectionLabel>
+      <Checklist list="todos" placeholder="Add a to-do and press Enter" />
 
       <Card>
         <Row

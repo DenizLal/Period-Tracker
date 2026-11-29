@@ -2,10 +2,10 @@ import { router } from 'expo-router';
 import React from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TextInputProps, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Backdrop } from './components';
+import { Backdrop, Button } from './components';
 import { radius, useTheme } from './theme';
 
-export function ModalScreen({ title, onSave, saveLabel = 'Save', hideCancel, children }: { title: string; onSave?: () => void; saveLabel?: string; hideCancel?: boolean; children: React.ReactNode }) {
+export function ModalScreen({ title, onSave, saveLabel = 'Save', hideCancel, saveHint, children }: { title: string; onSave?: () => void; saveLabel?: string; hideCancel?: boolean; /** Shown at the bottom while saving isn't possible yet */ saveHint?: string; children: React.ReactNode }) {
   const t = useTheme();
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
@@ -38,6 +38,19 @@ export function ModalScreen({ title, onSave, saveLabel = 'Save', hideCancel, chi
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {children}
+          {/* Second save button at the end of the form, so you don't have to reach up */}
+          {onSave ? (
+            <Button
+              label={saveLabel}
+              icon={saveLabel === 'Add' ? 'add' : 'checkmark'}
+              onPress={() => {
+                onSave();
+                close();
+              }}
+            />
+          ) : saveHint ? (
+            <Text style={{ color: t.muted, fontSize: 13, textAlign: 'center' }}>{saveHint}</Text>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

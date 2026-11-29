@@ -20,61 +20,81 @@ type Step = {
 export const GUIDE_STEPS: Step[] = [
   {
     title: 'Welcome to the tour 👋',
-    body: 'We filled the app with practice data so you can try everything. It is all made up and will be deleted at the end.',
+    body: 'We filled the app with practice data so you can try everything safely. It is all made up and is deleted at the end. Use "Hide" to fold this panel down whenever it is in the way.',
+    route: '/',
+  },
+  {
+    title: 'Today, day by day',
+    body: 'Today shows one day at a time. Swipe left or right for yesterday, tomorrow or any other day, with its calories, check-in and plans. "Back to today" (or tapping Today in the bottom bar) brings you back.',
     route: '/',
   },
   {
     title: 'Your cycle ring',
-    body: 'Each segment is one day of your cycle, and the circle with a number is today (the tiny date next to it is the calendar date). Tap the middle to read about this phase, and "?" for what the colors mean. Swipe left or right to see other days.',
+    body: 'Each segment is one day of your cycle, starting at the top. The circle with a number is today, with the calendar date outside it. The red date at the top is when your next period is expected. Solid = already happened, faded = predicted.',
+    route: '/',
+  },
+  {
+    title: 'Colors & the "?"',
+    body: 'Red = period, green = follicular phase, light purple = fertile window, dark purple = ovulation, yellow/orange = luteal phase. Tap the middle of the ring to read what happens in your body now. Every "?" in the app explains the symbols next to it.',
     route: '/',
   },
   {
     title: 'Log how you feel',
-    body: 'Scroll down to "How are you today?" and tap a mood. Every tap is saved right away, with no save button needed.',
+    body: 'Tap the small "How are you today?" bubble at the top, then tap a mood. Every tap is saved right away, with no save button needed. "Mood, symptoms & more" has the full list.',
     route: '/',
     task: { label: 'Tap a mood', done: (n, s) => n.moods > s.moods },
   },
   {
+    title: 'Your next 7 days',
+    body: 'Small icons under each date show plans, workouts and period days. Tap a date to see just that day\'s plans. Swipe the card sideways to go week by week.',
+    route: '/',
+  },
+  {
     title: 'Plan something',
-    body: 'In "Today\'s plan", tap Event. Give it a name, pick a category (each has its own icon and color) and a time, then tap Add.',
+    body: 'In the day\'s plan, tap Event. A title is optional: picking a category (each has its own icon and color) is enough. Add a time, an end time and notes, then tap Add at the top or bottom.',
     route: '/',
     task: { label: 'Add a plan', done: (n, s) => n.events > s.events },
   },
   {
-    title: 'Your week at a glance',
-    body: 'Switch to "Week": every column is a day, every row an hour. Swipe sideways for more days, pinch or use + and − to zoom the hours. Tap a block to edit it, an empty hour or the round + to plan something.',
+    title: 'The calendar',
+    body: 'Switch between Year, Month, Week and Day at the top, or pinch. Swipe sideways for other months. "Cycle on/off" hides your cycle colors. The round + adds a plan on any view. Tap Calendar in the bar again to get back to this month.',
+    route: '/calendar',
+  },
+  {
+    title: 'Week view',
+    body: 'Tap "Week": every column is a day, every row an hour. Swipe sideways for more days. Pinch or use − and + to zoom the hours. "↑ 2 earlier" means plans are above; tap it to jump there. Tap an empty hour to plan something at that time.',
     route: '/calendar',
   },
   {
     title: 'Track a workout',
-    body: 'Tap "Log workout", pick a type and duration, and save. Open "More details" for exact time, distance, calories or sets and reps.',
+    body: 'Tap "Log workout", pick a type and duration, and save. Add a start and end time, or open "More details" for distance, calories or sets and reps. Not in the list? Choose "Other…" and type your own.',
     route: '/workout',
     task: { label: 'Log a workout', done: (n, s) => n.workouts > s.workouts },
   },
   {
-    title: 'Calories & protein',
-    body: 'At the top is your daily plan: eaten, burned and what is left, like in Yazio. Tap + next to a meal and log what you ate.',
+    title: 'Calories, protein & shopping',
+    body: 'At the top is your daily plan: eaten, burned and what is left. Tap + next to a meal to log it. Further down is your shopping list (type and press Enter), and "tips for this phase" with research-backed food tips.',
     route: '/food',
     task: { label: 'Log a meal', done: (n, s) => n.meals > s.meals },
   },
   {
-    title: 'Pills & supplements',
-    body: 'Add reminders that repeat every day or only on the days you choose, and tick them off when taken. They stay on this page unless you switch on "Show reminders in Calendar".',
+    title: 'Reminders & to-dos',
+    body: 'Pills, supplements and anything else: every day, every other day, only on chosen days, or once, at one or more times. Tick them off when taken. Below is your to-do list. Reminders only show in the Calendar if you switch that on.',
     route: '/reminders',
   },
   {
     title: 'Your cycle in detail',
-    body: 'Here you log your period with one tap, see a calendar with just your cycle, your next periods as ranges and how regular your cycle is.',
+    body: 'Log your period with one tap. The cycle calendar shows only your cycle; tap a day to log it. Below are your next periods as ranges, how regular your cycle is, and tips for this phase.',
     route: '/health',
   },
   {
     title: 'Make it yours',
-    body: 'Tap the gear on the Today screen for Settings: pick one of 5 looks for the app, choose which tabs you see, create categories with your own colors, set reminders and your calorie plan.',
+    body: 'Tap the gear on Today for Settings: Appearance (5 color styles), which tabs you see, your own categories, reminders, Apple Calendar sync and Face ID. "How AllTrack works" in Settings explains everything again any time.',
     route: '/',
   },
   {
     title: "You're ready! 🎉",
-    body: 'Next, the practice data is deleted and you set up AllTrack with your own data. You can replay this guide any time in Settings.',
+    body: 'Next, the practice data is deleted and you set up AllTrack with your own data. You can replay this tour any time in Settings.',
   },
 ];
 

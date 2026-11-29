@@ -27,6 +27,7 @@ export default function NewEvent() {
   const [time, setTime] = useState(existing?.time ?? params.time ?? '12:00');
   const [endTime, setEndTime] = useState<string | undefined>(existing?.endTime);
   const [categoryId, setCategoryId] = useState<string | undefined>(existing?.categoryId);
+  const [note, setNote] = useState(existing?.note ?? '');
   // Select a category right after it was created with "New category".
   const categories = useStore((s) => s.settings.categories);
   const known = useRef(categories.length);
@@ -42,7 +43,7 @@ export default function NewEvent() {
   const save = () => {
     // A plan can be just a category (e.g. "Shopping"); its name becomes the title.
     const catName = categories.find((c) => c.id === categoryId)?.name;
-    const data = { title: title.trim() || catName || 'Plan', date, time: allDay ? undefined : time, endTime: !allDay && endTime && endTime > time ? endTime : undefined, categoryId };
+    const data = { title: title.trim() || catName || 'Plan', date, time: allDay ? undefined : time, endTime: !allDay && endTime && endTime > time ? endTime : undefined, categoryId, note: note.trim() || undefined };
     const id = existing ? existing.id : addEvent(data).id;
     if (existing) updateEvent(id, data);
     // Also save (or update) the copy in Apple Calendar when sync is on.
@@ -52,7 +53,7 @@ export default function NewEvent() {
   const quickDates = [0, 1, 2, 7].map((n) => addDays(today(), n));
 
   return (
-    <ModalScreen title={existing ? 'Edit plan' : 'New plan'} onSave={title.trim() || categoryId ? save : undefined} saveLabel={existing ? 'Save' : 'Add'}>
+    <ModalScreen title={existing ? 'Edit plan' : 'New plan'} onSave={title.trim() || categoryId ? save : undefined} saveLabel={existing ? 'Save' : 'Add'} saveHint="Add a title or pick a category to save.">
       <Field label="Title (optional if you pick a category)" placeholder="e.g. Dinner with friends" value={title} onChangeText={setTitle} autoFocus={!existing} />
       <SectionLabel>Category</SectionLabel>
       <CategoryPicker
@@ -90,6 +91,7 @@ export default function NewEvent() {
           </>
         ) : null}
       </Card>
+      <Field label="Notes (optional)" placeholder="Address, what to bring, …" value={note} onChangeText={setNote} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
       {dayPhase.phase === 'period' ? (
         <Banner icon="water-outline" title={dayPhase.predicted ? 'This may be a period day' : 'This is a period day'} body="Plan supplies, comfortable clothes or a lighter schedule if you tend to have cramps." />
       ) : null}

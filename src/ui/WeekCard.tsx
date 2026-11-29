@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { DayInfo, Prediction } from '../lib/cycle';
-import { ISODate, addDays, formatDay, fromISO } from '../lib/dates';
+import { ISODate, addDays, diffDays, formatDay, fromISO } from '../lib/dates';
 import { AgendaItem, eventTimeLabel } from '../state/useAgenda';
 import { Card, Divider, IconName } from './components';
 import { HelpButton, useHelp } from './Help';
@@ -25,6 +25,7 @@ export function dayLabel(d: ISODate, today: ISODate): string {
  */
 export function WeekCard({
   start,
+  focus,
   today,
   items,
   info,
@@ -33,6 +34,8 @@ export function WeekCard({
 }: {
   /** First day shown (usually today). */
   start: ISODate;
+  /** Day to open on (e.g. the day you swiped to on Today): its week is shown and its plans listed. */
+  focus?: ISODate;
   today: ISODate;
   items: AgendaItem[];
   info: (d: ISODate) => DayInfo;
@@ -42,9 +45,9 @@ export function WeekCard({
 }) {
   const t = useCardTheme();
   const help = useHelp();
-  const [sel, setSel] = useState<ISODate | null>(null);
+  const [sel, setSel] = useState<ISODate | null>(focus && focus !== start ? focus : null);
   // Swipe sideways week by week; 0 = the 7 days from `start`.
-  const [shift, setShift] = useState(0);
+  const [shift, setShift] = useState(focus ? Math.floor(diffDays(start, focus) / 7) : 0);
   const daysOf = (o: number) => Array.from({ length: 7 }, (_, i) => addDays(start, 7 * (shift + o) + i));
   const days = daysOf(0);
   const picked = sel && days.includes(sel) ? sel : null;
