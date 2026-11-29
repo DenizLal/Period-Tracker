@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { addDays, formatDay, today } from '../lib/dates';
-import { createEvent, defaultCalendarId, deleteEvent } from '../lib/deviceCalendar';
+import { pushEvent, removeFromDevice } from '../state/calendarSync';
 import { addMinutes } from '../state/useAgenda';
 import { useCycle } from '../state/useCycle';
 import { useStore } from '../state/store';
@@ -40,26 +40,20 @@ export default function NewEvent() {
   const dayPhase = cycle.info(date);
 
   const save = () => {
-    const data = { title: title.trim(), date, time: allDay ? undefined : time, endTime: !allDay && endTime && endTime > time ? endTime : undefined, categoryId };
-    if (existing) {
-      updateEvent(existing.id, data);
-      return;
-    }
-    const ev = addEvent(data);
-    if (sync) {
-      // Also write it to the phone's calendar so it shows up in Apple Calendar.
-      defaultCalendarId()
-        .then((id) => (id ? createEvent(id, ev) : undefined))
-        .then((deviceEventId) => deviceEventId && updateEvent(ev.id, { deviceEventId }))
-        .catch(() => {});
-    }
+    // A plan can be just a category (e.g. "Shopping"); its name becomes the title.
+    const catName = categories.find((c) => c.id === categoryId)?.name;
+    const data = { title: title.trim() || catName || 'Plan', date, time: allDay ? undefined : time, endTime: !allDay && endTime && endTime > time ? endTime : undefined, categoryId };
+    const id = existing ? existing.id : addEvent(data).id;
+    if (existing) updateEvent(id, data);
+    // Also save (or update) the copy in Apple Calendar when sync is on.
+    if (sync) pushEvent(id).catch(() => {});
   };
 
   const quickDates = [0, 1, 2, 7].map((n) => addDays(today(), n));
 
   return (
-    <ModalScreen title={existing ? 'Edit plan' : 'New plan'} onSave={title.trim() ? save : undefined} saveLabel={existing ? 'Save' : 'Add'}>
-      <Field label="Title" placeholder="e.g. Dinner with friends" value={title} onChangeText={setTitle} autoFocus={!existing} />
+    <ModalScreen title={existing ? 'Edit plan' : 'New plan'} onSave={title.trim() || categoryId ? save : undefined} saveLabel={existing ? 'Save' : 'Add'}>
+      <Field label="Title (optional if you pick a category)" placeholder="e.g. Dinner with friends" value={title} onChangeText={setTitle} autoFocus={!existing} />
       <SectionLabel>Category</SectionLabel>
       <CategoryPicker
         value={categoryId}
@@ -105,7 +99,7 @@ export default function NewEvent() {
           icon="trash-outline"
           label="Delete plan"
           onPress={() => {
-            if (existing.deviceEventId) deleteEvent(existing.deviceEventId).catch(() => {});
+            removeFromDevice(existing.deviceEventId);
             removeEvent(existing.id);
             router.back();
           }}

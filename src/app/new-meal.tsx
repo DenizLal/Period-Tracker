@@ -44,16 +44,16 @@ export default function NewMeal() {
         ))}
       </ChipRow>
       <Field label="What did you eat?" placeholder="e.g. Lentil salad" value={name} onChangeText={setName} autoFocus />
-      <Field label="Calories" placeholder="kcal" value={kcal} onChangeText={setKcal} keyboardType="number-pad" />
+      <Field label="Calories" placeholder="kcal" value={kcal} onChangeText={setKcal} keyboardType="numbers-and-punctuation" returnKeyType="done" />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Field label="Protein (g)" placeholder="–" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" />
+          <Field label="Protein (g)" placeholder="–" value={protein} onChangeText={setProtein} keyboardType="numbers-and-punctuation" returnKeyType="done" />
         </View>
         <View style={{ flex: 1 }}>
-          <Field label="Carbs (g)" placeholder="–" value={carbs} onChangeText={setCarbs} keyboardType="decimal-pad" />
+          <Field label="Carbs (g)" placeholder="–" value={carbs} onChangeText={setCarbs} keyboardType="numbers-and-punctuation" returnKeyType="done" />
         </View>
         <View style={{ flex: 1 }}>
-          <Field label="Fat (g)" placeholder="–" value={fat} onChangeText={setFat} keyboardType="decimal-pad" />
+          <Field label="Fat (g)" placeholder="–" value={fat} onChangeText={setFat} keyboardType="numbers-and-punctuation" returnKeyType="done" />
         </View>
       </View>
       <Text style={{ color: t.muted, fontSize: 12, marginTop: -8 }}>Optional. You will find these values on the food label.</Text>

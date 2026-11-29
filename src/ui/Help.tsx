@@ -1,13 +1,37 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Animated, Easing, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import type { IconName } from './components';
 import { radius, useTheme } from './theme';
 
 type Item = { kind: 'dot' | 'dashed' | 'soft' | 'small' | 'icon' | 'marker'; color: string; icon?: IconName; label: string; text: string };
 
+/** A soft glowing ring that pulses around the "?" to invite a first tap. */
+function Pulse({ color }: { color: string }) {
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(v, { toValue: 1, duration: 1400, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' }));
+    loop.start();
+    return () => loop.stop();
+  }, [v]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: color,
+        opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] }),
+        transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 2.3] }) }],
+      }}
+    />
+  );
+}
+
 /** "?" button that explains what the symbols and colors in a section mean. */
-export function HelpButton({ title, intro, items }: { title: string; intro?: string; items: Item[] }) {
+export function HelpButton({ title, intro, items, highlight, onOpen }: { title: string; intro?: string; items: Item[]; highlight?: boolean; onOpen?: () => void }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
 
@@ -30,8 +54,20 @@ export function HelpButton({ title, intro, items }: { title: string; intro?: str
 
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`What does this mean: ${title}`} style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: t.muted, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: t.muted, fontSize: 14, fontWeight: '800', marginTop: -1 }}>?</Text>
+      <Pressable
+        onPress={() => {
+          setOpen(true);
+          onOpen?.();
+        }}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={`What does this mean: ${title}`}
+        style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}
+      >
+        {highlight ? <Pulse color={t.accent} /> : null}
+        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: highlight ? t.accent : t.muted, backgroundColor: highlight ? t.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: highlight ? t.onAccent : t.muted, fontSize: 14, fontWeight: '800', marginTop: -1 }}>?</Text>
+        </View>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }}>
@@ -84,7 +120,7 @@ export function useHelp() {
     },
     week: {
       title: 'Next 7 days',
-      intro: 'Small icons under each day show what is planned. Tap the card to see everything grouped by category.',
+      intro: 'Small icons under each day show what is planned. Tap a day to see the plans of just that day.',
       items: [
         { kind: 'icon', icon: 'calendar', color: t.accent, label: 'Plans', text: 'Events from AllTrack or your phone calendar.' },
         { kind: 'icon', icon: 'barbell', color: t.success, label: 'Workouts', text: 'Planned or completed workouts.' },

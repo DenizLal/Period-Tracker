@@ -3,8 +3,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { addDays, formatDay, today } from '../lib/dates';
+import { toMinutes } from '../lib/timeGrid';
+import { addMinutes } from '../state/useAgenda';
 import { estimateBurned } from '../lib/nutrition';
 import { WORKOUT_TYPE_INFO, workoutIcon, workoutLabel } from '../lib/workoutTypes';
+import { pushWorkout, removeFromDevice } from '../state/calendarSync';
 import { Exercise, WORKOUT_TYPES, Workout, useStore } from '../state/store';
 import { Button, Card, Chip, ChipRow, IconName, SectionLabel } from '../ui/components';
 import { DateField } from '../ui/DateField';
@@ -34,6 +37,17 @@ export default function NewWorkout() {
   const [typingOther, setTypingOther] = useState(false);
   const [minutes, setMinutes] = useState(existing?.minutes ?? 30);
   const [exact, setExact] = useState(existing ? !MINUTES.includes(existing.minutes) : false);
+  // Optional finish time. When start and finish are both set, the duration follows from them.
+  const [endTime, setEndTime] = useState<string | undefined>(existing?.time ? addMinutes(existing.time, existing.minutes) : undefined);
+  const setRange = (start: string | undefined, end: string | undefined) => {
+    setTime(start);
+    setEndTime(end);
+    if (start && end && end > start) {
+      const m = toMinutes(end) - toMinutes(start);
+      setMinutes(m);
+      setExact(!MINUTES.includes(m));
+    }
+  };
   const [intensity, setIntensity] = useState<Workout['intensity']>(existing?.intensity ?? 'moderate');
   const [details, setDetails] = useState(!!(existing?.distanceKm || existing?.kcal || existing?.avgHeartRate || existing?.effort || existing?.exercises?.length));
   const [distance, setDistance] = useState(existing?.distanceKm?.toString() ?? '');
@@ -68,8 +82,10 @@ export default function NewWorkout() {
       effort: details ? effort : undefined,
       exercises: details && exercises.length ? exercises.filter((e) => e.name.trim()) : undefined,
     };
-    if (existing) useStore.getState().updateWorkout(existing.id, data);
-    else useStore.getState().addWorkout(data);
+    const id = existing ? existing.id : useStore.getState().addWorkout(data).id;
+    if (existing) useStore.getState().updateWorkout(id, data);
+    // Copy to Apple Calendar when "Also save workouts" is on.
+    pushWorkout(id).catch(() => {});
   };
 
   const typeChip = (key: string, label: string, icon: string) => (
@@ -89,7 +105,7 @@ export default function NewWorkout() {
     <View style={{ flex: 1, gap: 4 }}>
       <Text style={{ color: t.muted, fontSize: 12, fontWeight: '700' }}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: t.cardAlt, borderRadius: radius.sm, paddingHorizontal: 10 }}>
-        <TextInput value={value} onChangeText={set} keyboardType="decimal-pad" placeholder="–" placeholderTextColor={t.muted} style={{ flex: 1, color: t.text, fontSize: 16, paddingVertical: 10 }} />
+        <TextInput value={value} onChangeText={set} keyboardType="numbers-and-punctuation" returnKeyType="done" placeholder="–" placeholderTextColor={t.muted} style={{ flex: 1, color: t.text, fontSize: 16, paddingVertical: 10 }} />
         <Text style={{ color: t.muted, fontSize: 13 }}>{unit}</Text>
       </View>
     </View>
@@ -144,7 +160,11 @@ export default function NewWorkout() {
         })}
       </ChipRow>
       <DateField label="Or pick a date" value={date} onChange={setDate} />
-      <TimeField label="Time (optional, shows it in the calendar)" value={time} placeholder="Add a time" defaultValue="18:00" onChange={setTime} onClear={() => setTime(undefined)} />
+      <TimeField label="Starts (optional, shows it in the calendar)" value={time} placeholder="Add a start time" defaultValue="18:00" onChange={(v) => setRange(v, endTime && endTime > v ? endTime : undefined)} onClear={() => setRange(undefined, undefined)} />
+      {time ? (
+        <TimeField label="Ends (optional)" value={endTime} placeholder="Add a finish time" defaultValue={addMinutes(time, minutes)} onChange={(v) => setRange(time, v)} onClear={() => setEndTime(undefined)} />
+      ) : null}
+      {time && endTime && endTime <= time ? <Text style={{ color: t.warning, fontSize: 13 }}>The finish time is before the start.</Text> : null}
 
       <Pressable onPress={() => setDetails(!details)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
         <Ionicons name={details ? 'chevron-down' : 'chevron-forward'} size={18} color={t.accent} />
@@ -198,6 +218,7 @@ export default function NewWorkout() {
           icon="trash-outline"
           label="Delete workout"
           onPress={() => {
+            removeFromDevice(existing.deviceEventId);
             useStore.getState().removeWorkout(existing.id);
             router.back();
           }}

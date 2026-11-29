@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, usePathname } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuideMetrics, guideMetrics, useStore } from '../state/store';
@@ -25,7 +25,7 @@ export const GUIDE_STEPS: Step[] = [
   },
   {
     title: 'Your cycle ring',
-    body: 'Each segment is one day of your cycle, and the circle with a number is today. Tap the middle of the ring to read what happens in this phase. Tap "?" for what the colors mean.',
+    body: 'Each segment is one day of your cycle, and the circle with a number is today (the tiny date next to it is the calendar date). Tap the middle to read about this phase, and "?" for what the colors mean. Swipe left or right to see other days.',
     route: '/',
   },
   {
@@ -42,7 +42,7 @@ export const GUIDE_STEPS: Step[] = [
   },
   {
     title: 'Your week at a glance',
-    body: 'Switch to "Week": every column is a day, every row an hour. Tap a block to edit it, or an empty hour to plan something there. Pinch to zoom between views.',
+    body: 'Switch to "Week": every column is a day, every row an hour. Swipe sideways for more days, pinch or use + and − to zoom the hours. Tap a block to edit it, an empty hour or the round + to plan something.',
     route: '/calendar',
   },
   {
@@ -58,8 +58,13 @@ export const GUIDE_STEPS: Step[] = [
     task: { label: 'Log a meal', done: (n, s) => n.meals > s.meals },
   },
   {
+    title: 'Pills & supplements',
+    body: 'Add reminders that repeat every day or only on the days you choose, and tick them off when taken. They stay on this page unless you switch on "Show reminders in Calendar".',
+    route: '/reminders',
+  },
+  {
     title: 'Your cycle in detail',
-    body: 'Here you log your period with one tap, see your next periods as ranges and how regular your cycle is.',
+    body: 'Here you log your period with one tap, see a calendar with just your cycle, your next periods as ranges and how regular your cycle is.',
     route: '/health',
   },
   {
@@ -81,9 +86,8 @@ export function GuideOverlay() {
   const pathname = usePathname();
   const guide = useStore((s) => s.guide);
   // Minimizing applies to the current step only; the next step opens the panel again.
-  const [minimizedStep, setMinimizedStep] = useState<number | null>(null);
-  const minimized = minimizedStep === guide.step;
-  const setMinimized = (v: boolean) => setMinimizedStep(v ? guide.step : null);
+  const minimized = !!guide.minimized;
+  const setMinimized = (v: boolean) => useStore.getState().setGuideMinimized(v);
   const step = GUIDE_STEPS[guide.step] ?? GUIDE_STEPS[0];
   // ✓ once the user did the step's task since the step began.
   const done = useStore((s) => (step.task ? step.task.done(guideMetrics(s), s.guide.baseline ?? guideMetrics(s)) : true));
@@ -98,7 +102,7 @@ export function GuideOverlay() {
 
   if (!guide.active) return null;
   // Over pop-up screens, shrink to a small pill so it doesn't cover the form.
-  const onTab = ['/', '/calendar', '/health', '/workout', '/food'].includes(pathname);
+  const onTab = ['/', '/calendar', '/health', '/workout', '/food', '/reminders'].includes(pathname);
   const small = minimized || !onTab;
 
   const go = (n: number) => {
@@ -117,9 +121,9 @@ export function GuideOverlay() {
         style={{ position: 'absolute', right: 12, bottom: insets.bottom + (onTab ? 64 : 12), flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.text, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999 }}
         accessibilityLabel="Open the guide"
       >
-        <Ionicons name={done && step.task ? 'checkmark-circle' : 'school'} size={16} color={t.bg} />
+        <Ionicons name="chevron-up" size={16} color={t.bg} />
         <Text style={{ color: t.bg, fontWeight: '700', fontSize: 13 }}>
-          Guide {guide.step + 1}/{GUIDE_STEPS.length}
+          Show guide {guide.step + 1}/{GUIDE_STEPS.length}
           {step.task && !done ? `: ${step.task.label}` : ''}
         </Text>
       </Pressable>
@@ -127,7 +131,15 @@ export function GuideOverlay() {
   }
 
   return (
-    <View style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 58, backgroundColor: t.text, borderRadius: radius.lg, padding: 16, gap: 10, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
+    <View style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 58, backgroundColor: t.text, borderRadius: radius.lg, paddingHorizontal: 16, paddingBottom: 16, gap: 10, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
+      {/* Handle: tap to fold the guide down and see the screen behind it */}
+      <Pressable onPress={() => setMinimized(true)} accessibilityLabel="Hide the guide" style={{ alignItems: 'center', paddingTop: 8, gap: 2 }}>
+        <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: t.bg, opacity: 0.45 }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+          <Text style={{ color: t.bg, opacity: 0.7, fontSize: 11, fontWeight: '700' }}>Hide</Text>
+          <Ionicons name="chevron-down" size={13} color={t.bg} style={{ opacity: 0.7 }} />
+        </View>
+      </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text style={{ color: t.bg, opacity: 0.7, fontSize: 12, fontWeight: '700' }}>
           GUIDE {guide.step + 1} / {GUIDE_STEPS.length}
@@ -135,9 +147,6 @@ export function GuideOverlay() {
         <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: t.bg + '33' }}>
           <View style={{ width: `${((guide.step + 1) / GUIDE_STEPS.length) * 100}%`, height: 3, borderRadius: 2, backgroundColor: t.accent }} />
         </View>
-        <Pressable onPress={() => setMinimized(true)} hitSlop={10} accessibilityLabel="Minimize the guide">
-          <Ionicons name="chevron-down" size={20} color={t.bg} />
-        </Pressable>
       </View>
       <Text style={{ color: t.bg, fontSize: 18, fontWeight: '800' }}>{step.title}</Text>
       <Text style={{ color: t.bg, fontSize: 14, lineHeight: 20, opacity: 0.9 }}>{step.body}</Text>

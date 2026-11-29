@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
+import { formatDay } from '../lib/dates';
 import { orbColors } from '../lib/orbColors';
 import { PHASE_INFO } from '../lib/phases';
 import type { RingModel } from '../lib/ring';
@@ -37,6 +38,7 @@ export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressC
   const todayDay = model.days.find((d) => d.isToday) ?? model.days[model.days.length - 1];
   const info = PHASE_INFO[todayDay.phase === 'none' ? 'luteal' : todayDay.phase];
   const marker = polar((todayDay.day - 0.5) * step);
+  const dateLabel = polar((todayDay.day - 0.5) * step, R - STROKE / 2 - 22);
   // Day numbers around the inside: 1 and every 7 days (skipping any too close to the end, next to day 1).
   const labels = [1, 7, 14, 21, 28, 35].filter((d) => d === 1 || model.total - d >= 4);
 
@@ -92,6 +94,10 @@ export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressC
           ) : (
             <Circle cx={marker.x} cy={marker.y} r={16} fill={t.todayBg} stroke={t.phase[todayDay.phase]} strokeWidth={4} />
           )}
+          {/* Tiny calendar date next to the cycle-day marker, so the two are never mixed up */}
+          <SvgText x={dateLabel.x} y={dateLabel.y + 3} fontSize={9} fontWeight="600" fill={t.muted} textAnchor="middle">
+            {formatDay(todayDay.date, { day: 'numeric', month: 'short' })}
+          </SvgText>
           <SvgText x={marker.x} y={marker.y + 5} fontSize={14} fontWeight="800" fill={orbs ? '#FFFFFF' : t.todayText} textAnchor="middle">
             {todayDay.day}
           </SvgText>
@@ -103,7 +109,7 @@ export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressC
         accessibilityLabel={`Day ${todayDay.day}, ${info.name} phase. Tap for an explanation.`}
         style={({ pressed }) => ({ position: 'absolute', left: C - 66, top: C - 66, width: 132, height: 132, borderRadius: 66, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
       >
-        <Text style={[{ color: t.muted, fontSize: 12 }, labelFont(t)]}>DAY {todayDay.day}</Text>
+        <Text style={[{ color: t.muted, fontSize: 11 }, labelFont(t)]}>CYCLE DAY {todayDay.day}</Text>
         <Text
           style={[{ color: orbs || t.calendarStyle === 'soft' ? t.text : t.phase[todayDay.phase], fontSize: (info.name.length > 10 ? 19 : 24) + (t.font.head ? 8 : 0), textAlign: 'center' }, headFont(t), !t.font.head && { fontWeight: '800' }]}
           numberOfLines={2}

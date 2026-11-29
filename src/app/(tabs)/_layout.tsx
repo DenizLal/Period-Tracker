@@ -4,6 +4,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import React from 'react';
 import type { ColorValue } from 'react-native';
 import { useStore } from '../../state/store';
+import { useUi } from '../../state/ui';
 import type { IconName } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
 
@@ -21,6 +22,7 @@ export default function TabsLayout() {
   const dateOrder = useStore((s) => s.settings.dateOrder);
   const themeId = useStore((s) => s.settings.theme);
   if (!onboarded) return <Redirect href="/onboarding" />;
+  const crowded = Object.values(tabs).filter(Boolean).length >= 5;
 
   return (
     <Tabs
@@ -30,16 +32,31 @@ export default function TabsLayout() {
         tabBarActiveTintColor: t.tabActive,
         tabBarInactiveTintColor: t.tabInactive,
         tabBarStyle: { backgroundColor: t.tabBg, borderTopColor: t.dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)' },
-        tabBarLabelStyle: t.font.label ? { fontSize: 10, fontFamily: t.font.label, letterSpacing: 0.6, textTransform: t.font.labelUpper ? 'uppercase' : 'none' } : { fontSize: 11, fontWeight: '600' },
+        // Slightly smaller labels when all six tabs are shown, so "Reminders" fits.
+        tabBarLabelStyle: t.font.label
+          ? { fontSize: crowded ? 8.5 : 10, fontFamily: t.font.label, letterSpacing: crowded ? 0 : 0.6, textTransform: t.font.labelUpper ? 'uppercase' : 'none' }
+          : { fontSize: crowded ? 10 : 11, fontWeight: '600', letterSpacing: crowded ? -0.2 : 0 },
+        tabBarItemStyle: crowded ? { paddingHorizontal: 0 } : undefined,
         sceneStyle: { backgroundColor: t.bg },
       }}
     >
       {/* Today is always shown; the others can be switched off in Settings. */}
-      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('sunny-outline', 'sunny') }} />
-      <Tabs.Screen name="calendar" options={{ title: 'Calendar', tabBarIcon: icon('calendar-outline', 'calendar'), href: tabs.calendar ? undefined : null }} />
+      <Tabs.Screen
+        name="index"
+        options={{ title: 'Today', tabBarIcon: icon('sunny-outline', 'sunny') }}
+        // Tapping Today again jumps back to today.
+        listeners={({ navigation }) => ({ tabPress: () => navigation.isFocused() && useUi.getState().resetToday() })}
+      />
+      <Tabs.Screen
+        name="calendar"
+        options={{ title: 'Calendar', tabBarIcon: icon('calendar-outline', 'calendar'), href: tabs.calendar ? undefined : null }}
+        // Tapping Calendar again returns to this month's month view.
+        listeners={({ navigation }) => ({ tabPress: () => navigation.isFocused() && useUi.getState().resetCalendar() })}
+      />
       <Tabs.Screen name="health" options={{ title: 'Cycle', tabBarIcon: icon('water-outline', 'water'), href: tabs.health ? undefined : null }} />
       <Tabs.Screen name="workout" options={{ title: 'Workout', tabBarIcon: icon('barbell-outline', 'barbell'), href: tabs.workout ? undefined : null }} />
       <Tabs.Screen name="food" options={{ title: 'Food', tabBarIcon: icon('nutrition-outline', 'nutrition'), href: tabs.food ? undefined : null }} />
+      <Tabs.Screen name="reminders" options={{ title: 'Reminders', tabBarIcon: icon('alarm-outline', 'alarm'), href: tabs.reminders ? undefined : null }} />
     </Tabs>
   );
 }

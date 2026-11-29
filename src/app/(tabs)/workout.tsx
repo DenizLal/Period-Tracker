@@ -4,6 +4,7 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { addDays, diffDays, formatDay, startOfWeek } from '../../lib/dates';
 import { GOAL_LABEL, suggestWorkout, tipsFor } from '../../lib/tips';
+import { removeFromDevice } from '../../state/calendarSync';
 import { useCycle } from '../../state/useCycle';
 import { Workout, useStore } from '../../state/store';
 import { workoutIcon, workoutTitle } from '../../lib/workoutTypes';
@@ -94,7 +95,14 @@ export default function WorkoutScreen() {
               subtitle={`${details(w)}${w.note ? ` · ${w.note}` : ''}`}
               onPress={() => router.push(`/new-workout?id=${w.id}`)}
               right={
-                <Pressable onPress={() => remove(w.id)} hitSlop={8} accessibilityLabel="Delete workout">
+                <Pressable
+                  onPress={() => {
+                    removeFromDevice(w.deviceEventId);
+                    remove(w.id);
+                  }}
+                  hitSlop={8}
+                  accessibilityLabel="Delete workout"
+                >
                   <Ionicons name="trash-outline" size={18} color={ct.muted} />
                 </Pressable>
               }

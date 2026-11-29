@@ -31,14 +31,14 @@ function useHydrated() {
 /** Keeps scheduled reminders in sync with settings, predictions and plans. */
 function ReminderSync() {
   const settings = useStore((s) => s.settings);
-  const supplements = useStore((s) => s.supplements);
+  const reminders = useStore((s) => s.reminders);
   const workouts = useStore((s) => s.workouts);
   const { predictions, ctx, today } = useCycle();
   useEffect(() => {
     // First estimated fertile day in the next 40 days, for the fertile-window reminder.
     const fertileStart = Array.from({ length: 40 }, (_, i) => addDays(today, i + 1)).find((d) => dayInfo(ctx, d).phase === 'fertile');
-    rescheduleAll({ settings, supplements, predictions, fertileStart, workouts }).catch(() => {});
-  }, [settings, supplements, workouts, predictions, ctx, today]);
+    rescheduleAll({ settings, reminders, predictions, fertileStart, workouts }).catch(() => {});
+  }, [settings, reminders, workouts, predictions, ctx, today]);
   return null;
 }
 
@@ -112,6 +112,7 @@ export default function RootLayout() {
           <Stack.Screen name="new-event" options={{ presentation: 'modal' }} />
           <Stack.Screen name="new-workout" options={{ presentation: 'modal' }} />
           <Stack.Screen name="new-meal" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="new-reminder" options={{ presentation: 'modal' }} />
           <Stack.Screen name="phase" options={{ presentation: 'modal' }} />
           <Stack.Screen name="category" options={{ presentation: 'modal' }} />
           <Stack.Screen name="nutrition-setup" options={{ presentation: 'modal' }} />

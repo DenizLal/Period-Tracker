@@ -1,5 +1,5 @@
 /**
- * Local reminders: pill, supplements, daily check-in, period coming,
+ * Local reminders: pills, supplements and other reminders, daily check-in, period coming,
  * fertile window and planned workouts. Everything is rescheduled from
  * scratch whenever the relevant data changes, which keeps the logic simple
  * and avoids duplicate or orphaned reminders.
@@ -8,7 +8,8 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import type { Prediction } from './cycle';
 import { ISODate, addDays, formatRange, fromISO, today } from './dates';
-import type { Settings, Supplement, Workout } from '../state/store';
+import type { Settings, Workout } from '../state/store';
+import type { Reminder } from './reminders';
 import { workoutTitle } from './workoutTypes';
 
 export const notificationsSupported = Platform.OS === 'ios' || Platform.OS === 'android';
@@ -41,7 +42,7 @@ function at(date: ISODate, time: string): Date {
 
 type Plan = {
   settings: Settings;
-  supplements: Supplement[];
+  reminders: Reminder[];
   predictions: Prediction[];
   fertileStart?: ISODate;
   workouts: Workout[];
@@ -62,8 +63,21 @@ export async function rescheduleAll(plan: Plan): Promise<void> {
     }
   };
 
-  if (settings.modules.pillReminder && settings.mode === 'hormonal') daily('Pill time 💊', 'Tap to mark it as taken.', settings.pillTime);
-  if (settings.modules.supplements) for (const s of plan.supplements) daily(`Take your ${s.name}`, 'Supplement reminder', s.time);
+  const weekly = (title: string, body: string, weekday: number, time: string) =>
+    jobs.push(Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday, ...hm(time) } }));
+
+  // Pills, supplements and other reminders from the Reminders tab.
+  for (const r of plan.reminders) {
+    if (!r.notify) continue;
+    const title = r.kind === 'pill' ? `${r.title} 💊` : r.kind === 'supplement' ? `Take your ${r.title} 🌿` : r.title;
+    const body = r.note ? r.note : r.kind === 'other' ? 'Reminder' : 'Open AllTrack to tick it off.';
+    for (const time of r.times) {
+      if (r.repeat === 'once') once(title, body, at(r.start, time));
+      // Expo counts weekdays from 1 = Sunday; JavaScript from 0 = Sunday.
+      else if (r.repeat === 'weekdays') for (const d of r.weekdays ?? []) weekly(title, body, d + 1, time);
+      else daily(title, body, time);
+    }
+  }
   if (settings.checkInReminder) daily('How was today?', 'A 30-second check-in keeps your predictions accurate.', settings.checkInTime);
 
   const next = plan.predictions[0];

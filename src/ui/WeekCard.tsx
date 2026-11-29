@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { DayInfo, Prediction } from '../lib/cycle';
-import { ISODate, addDays, formatDay, formatRange, fromISO } from '../lib/dates';
+import { ISODate, addDays, formatDay, fromISO } from '../lib/dates';
 import { AgendaItem, eventTimeLabel } from '../state/useAgenda';
 import { Card, Divider, IconName } from './components';
 import { HelpButton, useHelp } from './Help';
@@ -19,17 +19,19 @@ export function dayLabel(d: ISODate, today: ISODate): string {
 }
 
 /**
- * Next 7 days at a glance: under each day, icons for plans, workouts and
- * period/fertile days. Tapping opens everything grouped by category.
+ * Seven days at a glance: under each day, icons for plans, workouts and
+ * period/fertile days. Tap a day to see just that day's plans.
  */
 export function WeekCard({
+  start,
   today,
   items,
   info,
-  next,
   showFertile,
   showWorkouts,
 }: {
+  /** First day shown (usually today). */
+  start: ISODate;
   today: ISODate;
   items: AgendaItem[];
   info: (d: ISODate) => DayInfo;
@@ -39,9 +41,9 @@ export function WeekCard({
 }) {
   const t = useCardTheme();
   const help = useHelp();
-  const [open, setOpen] = useState(false);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
-  const end = days[6];
+  const [sel, setSel] = useState<ISODate | null>(null);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const picked = sel && days.includes(sel) ? sel : null;
 
   const iconsFor = (d: ISODate) => {
     const out: { icon: IconName; color: string; faded?: boolean }[] = [];
@@ -60,97 +62,115 @@ export function WeekCard({
     return out;
   };
 
-  // ----- grouped lists for the opened view -----
-  const plans: Line[] = items
-    .filter((i): i is Extract<AgendaItem, { kind: 'event' }> => i.kind === 'event' && i.date >= today && i.date <= end)
-    .map((i) => ({ key: i.id, icon: i.icon as IconName, color: i.color, title: i.title, sub: `${dayLabel(i.date, today)} · ${eventTimeLabel(i)}${i.categoryName ? ` · ${i.categoryName}` : ''}`, onPress: () => router.push(`/day/${i.date}`) }));
-
-  const workouts: Line[] = showWorkouts
-    ? items
-        .filter((i): i is Extract<AgendaItem, { kind: 'workout' }> => i.kind === 'workout' && (i.workout.done ? i.date >= addDays(today, -6) && i.date <= today : i.date >= today && i.date <= end))
-        .map((i) => ({
+  // ----- the picked day's list -----
+  const lines: Line[] = [];
+  if (picked) {
+    for (const i of items) {
+      if (i.date !== picked || (i.kind === 'workout' && !showWorkouts)) continue;
+      if (i.kind === 'event') {
+        lines.push({ key: i.id, icon: i.icon as IconName, color: i.color, title: i.title, sub: `${eventTimeLabel(i)}${i.categoryName ? ` · ${i.categoryName}` : ''}`, onPress: () => router.push(`/day/${i.date}`) });
+      } else {
+        lines.push({
           key: i.id,
           icon: i.workout.done ? 'checkmark-circle' : (i.icon as IconName),
           color: t.success,
           title: i.title,
-          sub: `${dayLabel(i.date, today)}${i.time ? ` · ${eventTimeLabel(i)}` : ''} · ${i.workout.done ? 'Done' : 'Planned'}`,
+          sub: `${i.time ? `${eventTimeLabel(i)} · ` : ''}${i.workout.done ? 'Done' : 'Planned'}`,
           faded: i.workout.done,
           onPress: () => router.push('/workout'),
-        }))
-    : [];
-
-  const cycle: Line[] = [];
-  const ti = info(today);
-  if (ti.phase === 'period' && !ti.predicted) cycle.push({ key: 'on', icon: 'water', color: t.phase.period, title: `Period · day ${ti.cycleDay}`, sub: 'Today' });
-  if (next && next.earliest <= end && next.likely >= today) {
-    cycle.push({ key: 'next', icon: 'water-outline', color: t.phase.period, title: 'Period expected', sub: formatRange(next.earliest, next.latest), faded: true });
+        });
+      }
+    }
   }
-  if (showFertile) {
-    const fertileStart = days.find((d) => info(d).phase === 'fertile' && (d === today || info(addDays(d, -1)).phase !== 'fertile'));
-    const ov = days.find((d) => info(d).phase === 'ovulation');
-    if (fertileStart) cycle.push({ key: 'fertile', icon: 'flower-outline', color: t.phase.fertile, title: fertileStart === today ? 'Fertile window (estimate)' : 'Fertile window starts (estimate)', sub: dayLabel(fertileStart, today), faded: true });
-    if (ov) cycle.push({ key: 'ov', icon: 'ellipse', color: t.phase.ovulation, title: 'Ovulation (estimate)', sub: dayLabel(ov, today), faded: true });
-  }
-
-  const section = (title: string, icon: IconName, color: string, lines: Line[], empty: string) => (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name={icon} size={16} color={color} />
-        <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>{title}</Text>
-      </View>
-      {lines.length === 0 ? <Text style={{ color: t.muted, fontSize: 14, paddingLeft: 24 }}>{empty}</Text> : null}
-      {lines.map((l) => (
-        <Pressable key={l.key} onPress={l.onPress} disabled={!l.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 24 }}>
-          <Ionicons name={l.icon} size={16} color={l.color} style={{ opacity: l.faded ? 0.6 : 1 }} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>
-              {l.title}
-            </Text>
-            <Text style={{ color: t.muted, fontSize: 13 }}>{l.sub}</Text>
-          </View>
-        </Pressable>
-      ))}
-    </View>
-  );
+  const cycleNote = (() => {
+    if (!picked) return null;
+    const di = info(picked);
+    const est = di.predicted ? ' (expected)' : '';
+    if (di.phase === 'period') return { icon: 'water' as IconName, color: t.phase.period, text: `Period${est}${di.cycleDay ? ` · cycle day ${di.cycleDay}` : ''}` };
+    if (showFertile && di.phase === 'ovulation') return { icon: 'ellipse' as IconName, color: t.phase.ovulation, text: 'Ovulation (estimate)' };
+    if (showFertile && di.phase === 'fertile') return { icon: 'flower' as IconName, color: t.phase.fertile, text: 'Fertile window (estimate)' };
+    return di.cycleDay ? { icon: 'ellipse-outline' as IconName, color: t.muted, text: `Cycle day ${di.cycleDay}` } : null;
+  })();
 
   return (
     <Card tint={t.phase.fertile}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text style={{ flex: 1, color: t.text, fontSize: 17, fontWeight: '800' }}>Next 7 days</Text>
+        <Text style={{ flex: 1, color: t.text, fontSize: 17, fontWeight: '800' }}>{start === today ? 'Next 7 days' : `7 days from ${formatDay(start, { day: 'numeric', month: 'short' })}`}</Text>
         <HelpButton {...help.week} />
-        <Pressable onPress={() => setOpen(!open)} hitSlop={10} accessibilityLabel={open ? 'Show less' : 'Show everything'}>
-          <Ionicons name={open ? 'chevron-up-circle' : 'chevron-down-circle'} size={26} color={t.accent} />
-        </Pressable>
       </View>
 
-      <Pressable onPress={() => setOpen(!open)} style={{ flexDirection: 'row' }} accessibilityLabel="Next 7 days">
+      <View style={{ flexDirection: 'row' }}>
         {days.map((d) => {
           const icons = iconsFor(d);
           const isToday = d === today;
+          const on = d === picked;
           return (
-            <View key={d} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-              <Text style={{ color: isToday ? t.accent : t.muted, fontSize: 11, fontWeight: '700' }}>{formatDay(d, { weekday: 'short' }).slice(0, 2)}</Text>
-              <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? t.todayBg : 'transparent' }}>
-                <Text style={{ color: isToday ? t.todayText : t.text, fontSize: 16, fontWeight: isToday ? '800' : '600' }}>{fromISO(d).getDate()}</Text>
+            <Pressable
+              key={d}
+              onPress={() => setSel(on ? null : d)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' })}, show plans`}
+              style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4, borderRadius: 14, backgroundColor: on ? t.cardAlt : 'transparent', opacity: pressed ? 0.7 : 1 })}
+            >
+              <Text style={{ color: isToday || on ? t.accent : t.muted, fontSize: 11, fontWeight: '700' }}>{formatDay(d, { weekday: 'short' }).slice(0, 2)}</Text>
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: isToday ? t.todayBg : 'transparent',
+                  borderWidth: on ? 2 : 0,
+                  borderColor: t.accent,
+                }}
+              >
+                <Text style={{ color: isToday ? t.todayText : t.text, fontSize: 16, fontWeight: isToday || on ? '800' : '600' }}>{fromISO(d).getDate()}</Text>
               </View>
               <View style={{ gap: 2, alignItems: 'center', minHeight: 14 }}>
                 {icons.map((ic) => (
                   <Ionicons key={ic.icon} name={ic.icon} size={13} color={ic.color} style={{ opacity: ic.faded ? 0.55 : 1 }} />
                 ))}
               </View>
-            </View>
+            </Pressable>
           );
         })}
-      </Pressable>
+      </View>
 
-      {open ? (
-        <View style={{ gap: 14 }}>
+      {picked ? (
+        <View style={{ gap: 10 }}>
           <Divider />
-          {section('Plans', 'calendar', t.accent, plans, 'Nothing planned.')}
-          {showWorkouts ? section('Workouts', 'barbell', t.success, workouts, 'No workouts planned or done this week.') : null}
-          {section('Cycle', 'water', t.phase.period, cycle, 'Nothing special expected.')}
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ flex: 1, color: t.text, fontSize: 15, fontWeight: '800' }}>{dayLabel(picked, today)}</Text>
+            <Pressable onPress={() => router.push(`/new-event?date=${picked}`)} hitSlop={8} accessibilityLabel={`Add a plan on ${formatDay(picked, { day: 'numeric', month: 'long' })}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Ionicons name="add-circle" size={20} color={t.accent} />
+              <Text style={{ color: t.accent, fontWeight: '700', fontSize: 13 }}>Add</Text>
+            </Pressable>
+          </View>
+          {cycleNote ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ionicons name={cycleNote.icon} size={16} color={cycleNote.color} />
+              <Text style={{ color: t.muted, fontSize: 14 }}>{cycleNote.text}</Text>
+            </View>
+          ) : null}
+          {lines.length === 0 ? <Text style={{ color: t.muted, fontSize: 14 }}>Nothing planned.</Text> : null}
+          {lines.map((l) => (
+            <Pressable key={l.key} onPress={l.onPress} disabled={!l.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ionicons name={l.icon} size={16} color={l.color} style={{ opacity: l.faded ? 0.6 : 1 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>
+                  {l.title}
+                </Text>
+                <Text style={{ color: t.muted, fontSize: 13 }}>{l.sub}</Text>
+              </View>
+              {l.onPress ? <Ionicons name="chevron-forward" size={14} color={t.muted} /> : null}
+            </Pressable>
+          ))}
         </View>
-      ) : null}
+      ) : (
+        <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>Tap a day to see its plans.</Text>
+      )}
     </Card>
   );
 }

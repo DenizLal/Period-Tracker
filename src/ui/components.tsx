@@ -4,6 +4,7 @@ import React, { useContext } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Tip } from '../lib/tips';
+import { useStore } from '../state/store';
 import { EVIDENCE_LABEL } from '../lib/tips';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { CardSurfaceContext, Theme, radius, space, useCardTheme, useScreenTheme, useTheme } from './theme';
@@ -57,11 +58,13 @@ export function labelFont(t: Theme): TextStyle {
 
 export function Screen({ children, scroll = true, edges = ['top'] }: { children: React.ReactNode; scroll?: boolean; edges?: ('top' | 'bottom')[] }) {
   const t = useTheme();
+  // While the guide panel is open, leave room so the last items can scroll above it.
+  const guideOpen = useStore((s) => s.guide.active && !s.guide.minimized);
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.bg }}>
       <Backdrop />
       {scroll ? (
-        <ScrollView contentContainerStyle={{ padding: space(4), paddingBottom: space(12), gap: space(4) }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: space(4), paddingBottom: guideOpen ? 340 : space(12), gap: space(4) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {children}
         </ScrollView>
       ) : (

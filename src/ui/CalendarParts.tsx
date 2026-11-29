@@ -36,7 +36,7 @@ function dayLook(t: Theme, date: ISODate, info: DayInfo, isToday: boolean): Look
       if (isToday) return today;
       if (logged) return { bg: 'transparent', border: t.phase.period, borderWidth: 1.5, text: t.text };
       if (pred) return { bg: 'transparent', border: t.phase.period, borderWidth: 1.5, dashed: true, text: t.text };
-      if (ov) return { bg: t.phase.follicular, text: t.onAccent, bold: true };
+      if (ov) return { bg: t.phase.ovulation, text: '#FFFFFF', bold: true };
       if (fertile) return { bg: 'transparent', border: t.phase.fertile, borderWidth: 1.5, text: t.text };
       return { bg: 'transparent', text: t.text };
     case 'soft':
@@ -50,7 +50,7 @@ function dayLook(t: Theme, date: ISODate, info: DayInfo, isToday: boolean): Look
       if (isToday) return today;
       if (logged) return { bg: t.phase.period + '66', border: '#FFDEC8', borderWidth: 1, text: '#FFF4EC' };
       if (pred) return { bg: t.phase.period + '14', border: t.phase.period, borderWidth: 1.5, dashed: true, text: t.text };
-      if (ov) return { bg: t.phase.follicular + 'C0', border: '#DCE6BE', borderWidth: 1, text: t.text, bold: true };
+      if (ov) return { bg: t.phase.ovulation + 'C0', border: t.phase.fertile, borderWidth: 1, text: '#FFFFFF', bold: true };
       if (fertile) return { bg: t.phase.fertile + '40', border: t.phase.fertile + 'B0', borderWidth: 1, text: t.text };
       return { bg: 'rgba(255,243,234,.06)', border: 'rgba(255,255,255,.14)', borderWidth: 1, text: t.text };
     case 'orbs':
@@ -137,6 +137,16 @@ export function DayCell({
   const orbBg = look.orb && small ? look.orb[0] : undefined;
   const border = selected ? t.text : look.border;
   const bw = selected ? 1.5 : look.borderWidth ?? 0;
+
+  if (small) {
+    // Year view: plain numbers (circles would cut them off), coloured by phase.
+    const c = info.phase === 'period' || info.phase === 'fertile' || info.phase === 'ovulation' ? (look.orb ? look.orb[0] : t.phase[info.phase]) : t.text;
+    return (
+      <View style={{ flex: 1, alignItems: 'center', paddingVertical: 1, opacity: dimmed ? 0 : 1 }}>
+        <Text style={{ color: isToday ? t.accent : c, fontSize: 9, fontWeight: isToday || info.phase === 'period' ? '800' : '500', textDecorationLine: isToday ? 'underline' : 'none' }}>{fromISO(date).getDate()}</Text>
+      </View>
+    );
+  }
 
   return (
     <Pressable onPress={onPress} style={{ flex: 1, alignItems: 'center', paddingVertical: small ? 1 : 3, opacity: dimmed ? 0.35 : 1 }} accessibilityLabel={fromISO(date).toDateString()}>

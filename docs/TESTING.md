@@ -30,8 +30,12 @@ You'll run the app through **Expo Go**, a free app that opens apps still in deve
 - On first launch, **"Show me how it works"** starts a short guided tour with practice data. The tour shows you each part of the app and asks you to try things. At the end, the practice data is deleted and you set up the app with your own data. You can replay the guide in Settings.
 - Version 0.2 starts with empty data. Anything entered in an older test version is not carried over.
 - Settings (gear icon on *Today*) → **Bottom bar**: switch sections on and off.
-- Settings → **Sync with phone calendar**: your Apple Calendar events appear in AllTrack, and events you add in AllTrack go to Apple Calendar.
-- In the Calendar tab, **pinch** to zoom between year, month, week and day.
+- Settings → **Apple Calendar sync** → *Connect Apple Calendar*: your Apple Calendar events appear in AllTrack, and plans you add in AllTrack go to Apple Calendar. Edits on either side are synced. You can choose which calendars to show, which one AllTrack saves to, and whether workouts are saved too.
+- **Today**: swipe left or right to see other days (calories, check-in and plans of that day). Tap *Today* in the bottom bar to jump back.
+- **Next 7 days** card: tap a date to see just that day's plans.
+- **Calendar**: swipe sideways to change month or week. In week view, use + / − or pinch to zoom the hours. The arrows at the top or bottom of the grid show plans that are out of view. *Cycle on/off* hides your cycle colors. Tap *Calendar* in the bottom bar to get back to the month view.
+- **Reminders** tab: pills, supplements and anything else, every day or only on chosen days, at one or more times. Tick them off when done. They only show in the Calendar if you switch on *Show reminders in Calendar*.
+- **Cycle** tab: a calendar with only your cycle on it.
 
 ## Known limits of this test version
 - Apple Health / watch data needs the paid Apple developer account. It's planned for the next version.

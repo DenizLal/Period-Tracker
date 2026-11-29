@@ -6,6 +6,7 @@ import { diffDays, formatDay, formatRange } from '../../lib/dates';
 import { tipsFor } from '../../lib/tips';
 import { useCycle } from '../../state/useCycle';
 import { useStore } from '../../state/store';
+import { CycleCalendar } from '../../ui/CycleCalendar';
 import { Banner, Body, Button, Card, Divider, Header, Row, Screen, SectionLabel, Stat, TipCard, Title } from '../../ui/components';
 import { useCardTheme, useTheme } from '../../ui/theme';
 
@@ -34,9 +35,16 @@ export default function Health() {
           ) : (
             <Button label="Period started today" icon="water" style={{ flex: 1 }} onPress={() => updateLog(today, { flow: 'medium' })} />
           )}
-          <Button kind="soft" label="Other day" icon="calendar-outline" onPress={() => router.push('/calendar')} />
         </View>
+        <Text style={{ color: ct.muted, fontSize: 12 }}>For another day, tap it in your cycle calendar below.</Text>
       </Card>
+
+      {!hormonal ? (
+        <>
+          <SectionLabel>Cycle calendar</SectionLabel>
+          <CycleCalendar today={today} info={cycle.info} />
+        </>
+      ) : null}
 
       {btr ? (
         <>

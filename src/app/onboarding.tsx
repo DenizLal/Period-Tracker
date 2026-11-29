@@ -7,7 +7,7 @@ import type { CycleMode } from '../lib/cycle';
 import { ISODate, addDays, today } from '../lib/dates';
 import { requestPermission } from '../lib/notifications';
 import type { Goal } from '../lib/tips';
-import { TabKey, useStore } from '../state/store';
+import { TabKey, pillReminder, useStore } from '../state/store';
 import { Backdrop, Body, Button, Card, Chip, ChipRow, Row } from '../ui/components';
 import { DateField } from '../ui/DateField';
 import { GOALS, MODES } from '../ui/options';
@@ -27,7 +27,7 @@ export default function Onboarding() {
   const [lastPill, setLastPill] = useState<ISODate | undefined>();
   const [lastPeriod, setLastPeriod] = useState<ISODate | undefined>();
   const [periodDays, setPeriodDays] = useState(5);
-  const [tabs, setTabs] = useState<Record<TabKey, boolean>>({ calendar: true, health: true, workout: true, food: true });
+  const [tabs, setTabs] = useState<Record<TabKey, boolean>>({ calendar: true, health: true, workout: true, food: true, reminders: true });
   const [goals, setGoals] = useState<Goal[]>([]);
   const [nutrition, setNutrition] = useState<NutritionProfile>(DEFAULT_PROFILE);
   const [wantsPlan, setWantsPlan] = useState(true);
@@ -49,6 +49,8 @@ export default function Onboarding() {
         if (d < t0 || i === 0) st.updateLog(d, { flow: i === 1 ? 'heavy' : i >= periodDays - 1 ? 'light' : 'medium' });
       }
     }
+    // On the pill: add a daily pill reminder (editable in the Reminders tab).
+    if (mode === 'hormonal' && !st.reminders.some((r) => r.kind === 'pill')) st.addReminder(pillReminder());
     st.updateSettings({
       onboarded: true,
       mode,
@@ -146,10 +148,11 @@ export default function Onboarding() {
       <Card>
         {(
           [
-            ['calendar', 'calendar-outline', 'Calendar & reminders'],
+            ['calendar', 'calendar-outline', 'Calendar'],
             ['health', 'water-outline', 'Cycle tracking'],
             ['workout', 'barbell-outline', 'Workouts'],
             ['food', 'nutrition-outline', 'Food & water'],
+            ['reminders', 'alarm-outline', 'Reminders, pills & supplements'],
           ] as const
         ).map(([k, icon, label]) => (
           <Row key={k} icon={icon} title={label} right={<Switch value={tabs[k]} onValueChange={(v) => setTabs({ ...tabs, [k]: v })} trackColor={{ true: ct.accent }} thumbColor="#fff" />} />
@@ -193,7 +196,7 @@ export default function Onboarding() {
           <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? t.accent : t.border }} />
         ))}
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {pages[step]}
       </ScrollView>
       <View style={{ padding: 20, gap: 10 }}>

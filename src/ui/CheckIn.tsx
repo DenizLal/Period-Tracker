@@ -4,9 +4,11 @@ import { Text, TextInput, View } from 'react-native';
 import type { Phase } from '../lib/cycle';
 import type { ISODate } from '../lib/dates';
 import type { Flow } from '../lib/periods';
+import { occurrences } from '../lib/reminders';
 import { useStore } from '../state/store';
 import { Chip, ChipRow, IconName } from './components';
 import { useTheme } from './theme';
+import { formatTime } from './TimeField';
 
 const FLOWS: { value: Flow; label: string }[] = [
   { value: 'spotting', label: 'Spotting' },
@@ -78,8 +80,8 @@ export function CheckIn({ date, phase, compact }: { date: ISODate; phase?: Phase
   const t = useTheme();
   const log = useStore((s) => s.logs[date]) ?? {};
   const modules = useStore((s) => s.settings.modules);
-  const mode = useStore((s) => s.settings.mode);
-  const supplements = useStore((s) => s.supplements);
+  const reminders = useStore((s) => s.reminders);
+  const toggleDone = useStore((s) => s.toggleReminderDone);
   const updateLog = useStore((s) => s.updateLog);
   const toggle = useStore((s) => s.toggleInList);
   const updateSettings = useStore((s) => s.updateSettings);
@@ -154,21 +156,23 @@ export function CheckIn({ date, phase, compact }: { date: ISODate; phase?: Phase
 
   const extras: React.ReactNode[] = [];
   if (!compact) {
-    if (modules.pillReminder && mode === 'hormonal') {
+    // Pills and supplements due this day (set up in the Reminders tab).
+    const due = occurrences(
+      reminders.filter((r) => r.kind !== 'other'),
+      date,
+    );
+    if (due.length) {
       extras.push(
-        <Group key="pill" label="Pill">
+        <Group key="meds" label="Pills & supplements">
           <ChipRow>
-            <Chip label={log.pillTaken ? 'Taken ✓' : 'Mark as taken'} selected={log.pillTaken} color={t.success} onPress={() => updateLog(date, { pillTaken: !log.pillTaken })} />
-          </ChipRow>
-        </Group>,
-      );
-    }
-    if (modules.supplements && supplements.length) {
-      extras.push(
-        <Group key="supp" label="Supplements">
-          <ChipRow>
-            {supplements.map((s) => (
-              <Chip key={s.id} label={s.name} selected={log.supplementsTaken?.includes(s.id)} color={t.success} onPress={() => toggle(date, 'supplementsTaken', s.id)} />
+            {due.map((o) => (
+              <Chip
+                key={o.reminder.id + o.time}
+                label={`${o.done ? '✓ ' : ''}${o.reminder.title}${o.reminder.times.length > 1 ? ` ${formatTime(o.time)}` : ''}`}
+                selected={o.done}
+                color={t.success}
+                onPress={() => toggleDone(o.reminder.id, date, o.time)}
+              />
             ))}
           </ChipRow>
         </Group>,
@@ -188,7 +192,7 @@ export function CheckIn({ date, phase, compact }: { date: ISODate; phase?: Phase
       extras.push(
         <Group key="temp" label="Morning temperature (°C)">
           <TextInput
-            keyboardType="decimal-pad"
+            keyboardType="numbers-and-punctuation" returnKeyType="done"
             placeholder="36.5"
             placeholderTextColor={t.muted}
             defaultValue={log.temperature?.toString()}

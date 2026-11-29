@@ -24,7 +24,7 @@ function NumberInput({ label, value, unit, onChange }: { label: string; value?: 
             const n = parseFloat(v.replace(',', '.'));
             onChange(isNaN(n) ? undefined : n);
           }}
-          keyboardType="decimal-pad"
+          keyboardType="numbers-and-punctuation" returnKeyType="done"
           placeholder="–"
           placeholderTextColor={t.muted}
           style={{ flex: 1, color: t.text, fontSize: 17, fontWeight: '600', paddingVertical: 11 }}

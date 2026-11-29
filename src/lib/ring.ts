@@ -21,11 +21,14 @@ export function ringModel(args: {
   today: ISODate;
   todayInfo: DayInfo;
   info: (d: ISODate) => DayInfo;
-  next?: Prediction;
+  next?: Pick<Prediction, 'likely'>;
   cycleLength: number;
   showFertile: boolean;
+  /** The real current date when \`today\` is another day you are looking at (solid = already happened). */
+  now?: ISODate;
 }): RingModel | null {
   const { today, todayInfo, info, next, cycleLength, showFertile } = args;
+  const now = args.now ?? today;
   if (!todayInfo.cycleDay) return null;
   const start = addDays(today, -(todayInfo.cycleDay - 1));
   // The ring ends the day before the next likely period. If the period is late, it grows to include today.
@@ -38,7 +41,7 @@ export function ringModel(args: {
     // Without fertility tracking, show the fertile days as the phase around them.
     if (!showFertile && (phase === 'fertile' || phase === 'ovulation')) phase = date <= today && i < total / 2 ? 'follicular' : 'luteal';
     if (phase === 'none') phase = 'luteal';
-    return { day: i + 1, date, phase, past: date < today, isToday: date === today };
+    return { day: i + 1, date, phase, past: date < now, isToday: date === today };
   });
   return { start, total, today: todayInfo.cycleDay, days, daysToNext: next ? diffDays(today, next.likely) : undefined };
 }

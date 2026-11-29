@@ -1,3 +1,4 @@
+import { Reminder, doneKey, pruneDone } from '../lib/reminders';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import { create } from 'zustand';
@@ -8,7 +9,7 @@ import type { NutritionProfile } from '../lib/nutrition';
 import type { Flow } from '../lib/periods';
 import type { Goal } from '../lib/tips';
 
-export type TabKey = 'calendar' | 'health' | 'workout' | 'food';
+export type TabKey = 'calendar' | 'health' | 'workout' | 'food' | 'reminders';
 
 export type DayLog = {
   flow?: Flow;
@@ -77,6 +78,8 @@ export type Workout = {
   /** Perceived effort 1–10 */
   effort?: number;
   exercises?: Exercise[];
+  /** Id of the copy in the phone's calendar, when workouts are synced */
+  deviceEventId?: string;
 };
 
 export type Meal = {
@@ -90,6 +93,7 @@ export type Meal = {
   fat?: number;
 };
 
+/** Old supplement format (before reminders); only read when migrating. */
 export type Supplement = { id: string; name: string; time: string };
 
 export type Settings = {
@@ -100,6 +104,12 @@ export type Settings = {
   categories: EventCategory[];
   /** 06.11.2026 or 11/06/2026 */
   dateOrder: DateOrder;
+  /** Set once the user opened the cycle-ring explanation; until then the "?" glows. */
+  seenRingHelp?: boolean;
+  /** Show cycle colours in the Calendar tab (default on). */
+  calendarShowCycle?: boolean;
+  /** Show reminders in the Calendar tab (default off). */
+  calendarShowReminders?: boolean;
   /** Look of the app; see src/ui/theme.ts */
   theme: 'classic' | 'plum' | 'aura' | 'glow' | 'pinkglass' | 'orbs' | 'plumglass';
   tabs: Record<TabKey, boolean>;
@@ -124,7 +134,12 @@ export type Settings = {
   periodReminder: boolean;
   faceIdLock: boolean;
   syncDeviceCalendar: boolean;
+  /** Phone calendar that AllTrack saves to (default: the phone's default calendar). */
   deviceCalendarId?: string;
+  /** Phone calendars not shown in AllTrack. */
+  hiddenDeviceCalendars?: string[];
+  /** Also save workouts to the phone calendar. */
+  syncWorkoutsToDevice?: boolean;
 };
 
 function detectDateOrder(): DateOrder {
@@ -143,7 +158,7 @@ export const DEFAULT_SETTINGS: Settings = {
   customSymptoms: [],
   customWorkoutTypes: [],
   categories: DEFAULT_CATEGORIES,
-  tabs: { calendar: true, health: true, workout: true, food: true },
+  tabs: { calendar: true, health: true, workout: true, food: true, reminders: true },
   mode: 'natural',
   goals: ['general'],
   modules: { fertility: true, pillReminder: false, supplements: false, sexLog: false, lhTests: false, temperature: false },
@@ -157,7 +172,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 /** The step-by-step tour shown on first launch, with practice data. */
 export type GuideMetrics = { moods: number; events: number; workouts: number; meals: number };
-export type Guide = { active: boolean; step: number; done: boolean; /** Counts when the current step began */ baseline?: GuideMetrics };
+export type Guide = { active: boolean; step: number; done: boolean; /** Panel folded down to a small pill */ minimized?: boolean; /** Counts when the current step began */ baseline?: GuideMetrics };
 
 /** What the tour watches to see whether the user tried a step. */
 export function guideMetrics(s: Pick<UserData, 'logs' | 'events' | 'workouts' | 'meals'>): GuideMetrics {
@@ -170,7 +185,7 @@ type UserData = {
   events: CalEvent[];
   workouts: Workout[];
   meals: Meal[];
-  supplements: Supplement[];
+  reminders: Reminder[];
 };
 
 type State = UserData & {
@@ -188,18 +203,22 @@ type Actions = {
   addEvent: (e: Omit<CalEvent, 'id'>) => CalEvent;
   updateEvent: (id: string, patch: Partial<CalEvent>) => void;
   removeEvent: (id: string) => void;
-  addWorkout: (w: Omit<Workout, 'id'>) => void;
+  addWorkout: (w: Omit<Workout, 'id'>) => Workout;
   updateWorkout: (id: string, patch: Partial<Workout>) => void;
   removeWorkout: (id: string) => void;
   addMeal: (m: Omit<Meal, 'id'>) => void;
   removeMeal: (id: string) => void;
-  addSupplement: (s: Omit<Supplement, 'id'>) => void;
-  removeSupplement: (id: string) => void;
+  addReminder: (r: Omit<Reminder, 'id'>) => void;
+  updateReminder: (id: string, patch: Partial<Reminder>) => void;
+  removeReminder: (id: string) => void;
+  /** Marks one time of a reminder as taken/done on a date (or undoes it). */
+  toggleReminderDone: (id: string, date: ISODate, time: string) => void;
   saveCategory: (c: EventCategory) => void;
   removeCategory: (id: string) => void;
   /** Starts the tour with practice data. */
   startGuide: () => void;
   setGuideStep: (step: number) => void;
+  setGuideMinimized: (minimized: boolean) => void;
   /** Ends the tour: deletes all practice data and opens the real setup. */
   finishGuide: () => void;
   resetAll: () => void;
@@ -213,7 +232,7 @@ const initial: State = {
   events: [],
   workouts: [],
   meals: [],
-  supplements: [],
+  reminders: [],
   guide: { active: false, step: 0, done: false },
 };
 
@@ -247,13 +266,27 @@ export const useStore = create<State & Actions>()(
       },
       updateEvent: (id, patch) => set((s) => ({ events: s.events.map((e) => (e.id === id ? { ...e, ...patch } : e)) })),
       removeEvent: (id) => set((s) => ({ events: s.events.filter((e) => e.id !== id) })),
-      addWorkout: (w) => set((s) => ({ workouts: [...s.workouts, { ...w, id: uid() }] })),
+      addWorkout: (w) => {
+        const wk = { ...w, id: uid() };
+        set((s) => ({ workouts: [...s.workouts, wk] }));
+        return wk;
+      },
       updateWorkout: (id, patch) => set((s) => ({ workouts: s.workouts.map((w) => (w.id === id ? { ...w, ...patch } : w)) })),
       removeWorkout: (id) => set((s) => ({ workouts: s.workouts.filter((w) => w.id !== id) })),
       addMeal: (m) => set((s) => ({ meals: [...s.meals, { ...m, id: uid() }] })),
       removeMeal: (id) => set((s) => ({ meals: s.meals.filter((m) => m.id !== id) })),
-      addSupplement: (sup) => set((s) => ({ supplements: [...s.supplements, { ...sup, id: uid() }] })),
-      removeSupplement: (id) => set((s) => ({ supplements: s.supplements.filter((x) => x.id !== id) })),
+      addReminder: (r) => set((s) => ({ reminders: [...s.reminders, { ...r, id: uid() }] })),
+      updateReminder: (id, patch) => set((s) => ({ reminders: s.reminders.map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
+      removeReminder: (id) => set((s) => ({ reminders: s.reminders.filter((r) => r.id !== id) })),
+      toggleReminderDone: (id, date, time) =>
+        set((s) => ({
+          reminders: s.reminders.map((r) => {
+            if (r.id !== id) return r;
+            const key = doneKey(date, time);
+            const done = r.done?.includes(key) ? r.done.filter((k) => k !== key) : [...(pruneDone(r.done, today()) ?? []), key];
+            return { ...r, done };
+          }),
+        })),
       saveCategory: (c) =>
         set((s) => {
           const exists = s.settings.categories.some((x) => x.id === c.id);
@@ -268,12 +301,13 @@ export const useStore = create<State & Actions>()(
       startGuide: () =>
         set((s) => ({
           // Keep the user's real data safe if the tour is replayed later.
-          guideBackup: s.settings.onboarded ? { settings: s.settings, logs: s.logs, events: s.events, workouts: s.workouts, meals: s.meals, supplements: s.supplements } : undefined,
+          guideBackup: s.settings.onboarded ? { settings: s.settings, logs: s.logs, events: s.events, workouts: s.workouts, meals: s.meals, reminders: s.reminders } : undefined,
           ...practiceData(),
           settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme, onboarded: true, nutrition: PRACTICE_NUTRITION },
           guide: { active: true, step: 0, done: false, baseline: undefined },
         })),
-      setGuideStep: (step) => set((s) => ({ guide: { ...s.guide, step, baseline: guideMetrics(s) } })),
+      setGuideStep: (step) => set((s) => ({ guide: { ...s.guide, step, minimized: false, baseline: guideMetrics(s) } })),
+      setGuideMinimized: (minimized) => set((s) => ({ guide: { ...s.guide, minimized } })),
       finishGuide: () =>
         set((s) => ({
           // Practice data is thrown away; real data comes back, or setup starts fresh.
@@ -289,11 +323,13 @@ export const useStore = create<State & Actions>()(
       version: 1,
       // Fill in settings added in newer versions so existing users get sensible defaults.
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<State>;
+        const p = (persisted ?? {}) as Partial<State> & { supplements?: Supplement[] };
         const old: Partial<Settings> = p.settings ?? {};
+        const { supplements, ...rest } = p;
         return {
           ...current,
-          ...p,
+          ...rest,
+          reminders: p.reminders ?? migrateReminders(supplements ?? [], old),
           guide: { ...initial.guide, ...p.guide },
           settings: {
             ...DEFAULT_SETTINGS,
@@ -306,6 +342,19 @@ export const useStore = create<State & Actions>()(
     },
   ),
 );
+
+/** Supplements and the pill reminder from older versions become reminders. */
+function migrateReminders(supplements: Supplement[], old: Partial<Settings>): Reminder[] {
+  const start = today();
+  const out: Reminder[] = supplements.map((x) => ({ id: x.id, title: x.name, kind: 'supplement', times: [x.time], repeat: 'daily', start, notify: !!old.modules?.supplements }));
+  if (old.mode === 'hormonal' && old.modules?.pillReminder) out.push(pillReminder(old.pillTime ?? '09:00'));
+  return out;
+}
+
+/** The daily birth-control pill reminder added when you choose "hormonal birth control". */
+export function pillReminder(time = '09:00'): Reminder {
+  return { id: uid(), title: 'Birth control pill', kind: 'pill', times: [time], repeat: 'daily', start: today(), notify: true };
+}
 
 const PRACTICE_NUTRITION: NutritionProfile = { sex: 'female', age: 30, heightCm: 168, weightKg: 68, activity: 'light', goal: 'lose', pace: 0.5, addExercise: true, lutealFlex: true };
 
@@ -336,5 +385,9 @@ function practiceData(): Omit<State, 'settings' | 'guide'> {
     { id: uid(), date: t, slot: 'breakfast', name: 'Greek yogurt with berries', kcal: 320, protein: 22, carbs: 35, fat: 9 },
     { id: uid(), date: t, slot: 'lunch', name: 'Chicken & lentil salad', kcal: 540, protein: 42, carbs: 45, fat: 18 },
   ];
-  return { logs, workouts, events, meals, supplements: [] };
+  const reminders: Reminder[] = [
+    { id: uid(), title: 'Vitamin D', kind: 'supplement', times: ['08:00'], repeat: 'daily', start: addDays(t, -10), note: '1 capsule', notify: false, done: [doneKey(addDays(t, -1), '08:00')] },
+    { id: uid(), title: 'Iron', kind: 'supplement', times: ['20:00'], repeat: 'weekdays', weekdays: [1, 3, 5], start: addDays(t, -10), notify: false },
+  ];
+  return { logs, workouts, events, meals, reminders };
 }

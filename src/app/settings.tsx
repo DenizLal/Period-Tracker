@@ -1,16 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as LocalAuthentication from 'expo-local-authentication';
-import React, { useState } from 'react';
+import React from 'react';
 import { router } from 'expo-router';
 import { Alert, Platform, Pressable, Switch, Text } from 'react-native';
-import { deviceCalendarSupported, requestAccess } from '../lib/deviceCalendar';
 import { requestPermission } from '../lib/notifications';
-import { TabKey, useStore } from '../state/store';
+import { TabKey, pillReminder, useStore } from '../state/store';
 import { Body, Button, Card, Chip, ChipRow, Divider, IconName, Row, SectionLabel } from '../ui/components';
 import { Field, ModalScreen } from '../ui/Modal';
 import { TimeField, formatTime } from '../ui/TimeField';
 import { GOALS, MODES, toggleGoal } from '../ui/options';
 import { ThemePicker } from '../ui/ThemePicker';
+import { CalendarSyncSettings } from '../ui/CalendarSyncSettings';
 import { DateField } from '../ui/DateField';
 import { useCardTheme, useTheme } from '../ui/theme';
 import { addDays, formatNumeric, today } from '../lib/dates';
@@ -34,17 +34,20 @@ const TAB_ROWS: { key: TabKey; icon: IconName; title: string }[] = [
   { key: 'health', icon: 'water-outline', title: 'Cycle' },
   { key: 'workout', icon: 'barbell-outline', title: 'Workout' },
   { key: 'food', icon: 'nutrition-outline', title: 'Food' },
+  { key: 'reminders', icon: 'alarm-outline', title: 'Reminders' },
 ];
 
 export default function Settings() {
   const t = useTheme();
   const ct = useCardTheme();
   const s = useStore((x) => x.settings);
-  const supplements = useStore((x) => x.supplements);
+  const reminders = useStore((x) => x.reminders);
   const categories = useStore((x) => x.settings.categories);
-  const { updateSettings, updateModules, setTab, addSupplement, removeSupplement, startGuide, resetAll } = useStore.getState();
-  const [suppName, setSuppName] = useState('');
-  const [suppTime, setSuppTime] = useState('08:00');
+  const { updateSettings, updateModules, setTab, startGuide, resetAll } = useStore.getState();
+  const openReminders = () => {
+    router.back();
+    router.navigate('/reminders');
+  };
 
   const withNotifications = async (fn: () => void) => {
     fn();
@@ -70,7 +73,14 @@ export default function Settings() {
       <SectionLabel>My cycle</SectionLabel>
       <Card>
         {MODES.map((m) => (
-          <Pressable key={m.v} onPress={() => updateSettings({ mode: m.v, modules: { ...s.modules, pillReminder: m.v === 'hormonal' ? true : s.modules.pillReminder } })}>
+          <Pressable
+            key={m.v}
+            onPress={() => {
+              updateSettings({ mode: m.v });
+              // On the pill: add a daily pill reminder if there is none yet.
+              if (m.v === 'hormonal' && !reminders.some((r) => r.kind === 'pill')) useStore.getState().addReminder(pillReminder(s.pillTime));
+            }}
+          >
             <Row
               title={m.label}
               subtitle={m.desc}
@@ -85,7 +95,7 @@ export default function Settings() {
           label="Birth year (optional, for an age-specific regularity check)"
           defaultValue={s.birthYear?.toString()}
           placeholder="1996"
-          keyboardType="number-pad"
+          keyboardType="numbers-and-punctuation" returnKeyType="done"
           onEndEditing={(e) => {
             const y = parseInt(e.nativeEvent.text, 10);
             updateSettings({ birthYear: y > 1940 && y < 2020 ? y : undefined });
@@ -100,50 +110,7 @@ export default function Settings() {
         <Toggle icon="flask-outline" title="Ovulation (LH) tests" subtitle="Confirms ovulation and sharpens predictions" value={s.modules.lhTests} onChange={(v) => updateModules({ lhTests: v })} />
         <Toggle icon="thermometer-outline" title="Morning temperature" value={s.modules.temperature} onChange={(v) => updateModules({ temperature: v })} />
         <Toggle icon="heart-outline" title="Sex" value={s.modules.sexLog} onChange={(v) => updateModules({ sexLog: v })} />
-        {s.mode === 'hormonal' ? <Toggle icon="medical-outline" title="Pill" subtitle={`Daily reminder at ${formatTime(s.pillTime)}`} value={s.modules.pillReminder} onChange={(v) => withNotifications(() => updateModules({ pillReminder: v }))} /> : null}
-        <Toggle icon="leaf-outline" title="Supplements" value={s.modules.supplements} onChange={(v) => withNotifications(() => updateModules({ supplements: v }))} />
       </Card>
-
-      {s.modules.supplements ? (
-        <>
-          <SectionLabel>My supplements</SectionLabel>
-          <Card>
-            {supplements.map((x) => (
-              <Row
-                key={x.id}
-                icon="leaf-outline"
-                iconColor={ct.success}
-                title={x.name}
-                subtitle={`Reminder at ${formatTime(x.time)}`}
-                right={
-                  <Pressable onPress={() => removeSupplement(x.id)} hitSlop={8} accessibilityLabel={`Remove ${x.name}`}>
-                    <Ionicons name="trash-outline" size={18} color={ct.muted} />
-                  </Pressable>
-                }
-              />
-            ))}
-            <ChipRow>
-              {['Iron', 'Vitamin D', 'Magnesium', 'Omega-3', 'Calcium', 'Folic acid'].map((n) => (
-                <Chip key={n} label={n} selected={suppName === n} onPress={() => setSuppName(n)} />
-              ))}
-            </ChipRow>
-            <Field label="Name" value={suppName} onChangeText={setSuppName} placeholder="e.g. Iron" />
-            <TimeField label="Reminder time" value={suppTime} onChange={setSuppTime} />
-            <Button
-              kind="soft"
-              icon="add"
-              label="Add supplement"
-              onPress={() => {
-                if (!suppName.trim()) return Alert.alert('Please enter the name of the supplement.');
-                addSupplement({ name: suppName.trim(), time: suppTime });
-                setSuppName('');
-                requestPermission();
-              }}
-            />
-            <Text style={{ color: ct.muted, fontSize: 12 }}>Ask your doctor or pharmacist before starting a new supplement.</Text>
-          </Card>
-        </>
-      ) : null}
 
       <SectionLabel>Reminders</SectionLabel>
       <Card>
@@ -151,7 +118,22 @@ export default function Settings() {
         <Toggle icon="water-outline" title="Period coming" subtitle="2 days before your predicted window" value={s.periodReminder} onChange={(v) => withNotifications(() => updateSettings({ periodReminder: v }))} />
         <Divider />
         <TimeField label="Check-in reminder time" value={s.checkInTime} onChange={(v) => updateSettings({ checkInTime: v })} />
-        {s.mode === 'hormonal' ? <TimeField label="Pill reminder time" value={s.pillTime} onChange={(v) => updateSettings({ pillTime: v })} /> : null}
+        <Divider />
+        <Row
+          icon="alarm-outline"
+          iconColor={ct.accent}
+          title="Pills, supplements & other reminders"
+          subtitle={reminders.length ? `${reminders.length} set up · in the Reminders tab` : 'Set them up in the Reminders tab'}
+          onPress={openReminders}
+          right={<Ionicons name="chevron-forward" size={18} color={ct.muted} />}
+        />
+        <Toggle
+          icon="calendar-outline"
+          title="Show reminders in Calendar"
+          subtitle="Off: reminders only appear in the Reminders tab"
+          value={!!s.calendarShowReminders}
+          onChange={(v) => updateSettings({ calendarShowReminders: v })}
+        />
       </Card>
 
       <SectionLabel>Plan categories</SectionLabel>
@@ -170,22 +152,8 @@ export default function Settings() {
         <Button kind="soft" icon="add" label="New category" onPress={() => router.push('/category')} />
       </Card>
 
-      <SectionLabel>Calendar</SectionLabel>
-      <Card>
-        <Toggle
-          icon="logo-apple"
-          title="Sync with phone calendar"
-          subtitle="Show Apple Calendar events here and save new events there"
-          value={s.syncDeviceCalendar}
-          onChange={async (v) => {
-            if (!v) return updateSettings({ syncDeviceCalendar: false });
-            if (!deviceCalendarSupported) return Alert.alert('Calendar sync works on iPhone and Android.');
-            const ok = await requestAccess();
-            if (ok) updateSettings({ syncDeviceCalendar: true });
-            else Alert.alert('Calendar access was not allowed', 'You can allow it in your phone Settings.');
-          }}
-        />
-      </Card>
+      <SectionLabel>Apple Calendar sync</SectionLabel>
+      <CalendarSyncSettings />
 
       <SectionLabel>Calorie & protein plan</SectionLabel>
       <Card>
