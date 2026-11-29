@@ -1,0 +1,163 @@
+import React from 'react';
+import { Text, TextInput, View } from 'react-native';
+import type { Phase } from '../lib/cycle';
+import type { ISODate } from '../lib/dates';
+import type { Flow } from '../lib/periods';
+import { useStore } from '../state/store';
+import { Chip, ChipRow, IconName } from './components';
+import { useTheme } from './theme';
+
+const FLOWS: { value: Flow; label: string }[] = [
+  { value: 'spotting', label: 'Spotting' },
+  { value: 'light', label: 'Light' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'heavy', label: 'Heavy' },
+];
+const PAIN = ['None', 'Mild', 'Moderate', 'Strong', 'Severe'];
+const ENERGY: { v: number; label: string; icon: IconName }[] = [
+  { v: 1, label: 'Exhausted', icon: 'battery-dead' },
+  { v: 2, label: 'Low', icon: 'battery-half' },
+  { v: 3, label: 'OK', icon: 'battery-half' },
+  { v: 4, label: 'Good', icon: 'battery-full' },
+  { v: 5, label: 'Great', icon: 'flash' },
+];
+export const MOODS = ['Happy', 'Calm', 'Sensitive', 'Irritable', 'Anxious', 'Sad', 'Motivated'];
+export const SYMPTOMS = ['Cramps', 'Bloating', 'Headache', 'Cravings', 'Acne', 'Tender breasts', 'Backache', 'Nausea', 'Poor sleep', 'Digestion'];
+
+function Group({ label, children }: { label: string; children: React.ReactNode }) {
+  const t = useTheme();
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ color: t.muted, fontSize: 13, fontWeight: '700' }}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * Tap-only check-in. The order adapts: during a period, flow and pain come
+ * first; otherwise energy and mood. `compact` shows just the essentials.
+ */
+export function CheckIn({ date, phase, compact }: { date: ISODate; phase?: Phase; compact?: boolean }) {
+  const t = useTheme();
+  const log = useStore((s) => s.logs[date]) ?? {};
+  const modules = useStore((s) => s.settings.modules);
+  const mode = useStore((s) => s.settings.mode);
+  const supplements = useStore((s) => s.supplements);
+  const updateLog = useStore((s) => s.updateLog);
+  const toggle = useStore((s) => s.toggleInList);
+
+  const flow = (
+    <Group key="flow" label="Bleeding">
+      <ChipRow>
+        <Chip label="None" selected={!log.flow} onPress={() => updateLog(date, { flow: undefined })} color={t.muted} />
+        {FLOWS.map((f) => (
+          <Chip key={f.value} label={f.label} selected={log.flow === f.value} color={t.phase.period} onPress={() => updateLog(date, { flow: log.flow === f.value ? undefined : f.value })} />
+        ))}
+      </ChipRow>
+    </Group>
+  );
+  const pain = (
+    <Group key="pain" label="Pain / cramps">
+      <ChipRow>
+        {PAIN.map((p, i) => (
+          <Chip key={p} label={p} selected={(log.pain ?? -1) === i} onPress={() => updateLog(date, { pain: log.pain === i ? undefined : i })} />
+        ))}
+      </ChipRow>
+    </Group>
+  );
+  const energy = (
+    <Group key="energy" label="Energy">
+      <ChipRow>
+        {ENERGY.map((e) => (
+          <Chip key={e.v} label={e.label} icon={e.icon} selected={log.energy === e.v} onPress={() => updateLog(date, { energy: log.energy === e.v ? undefined : e.v })} />
+        ))}
+      </ChipRow>
+    </Group>
+  );
+  const mood = (
+    <Group key="mood" label="Mood">
+      <ChipRow>
+        {MOODS.map((m) => (
+          <Chip key={m} label={m} selected={log.mood?.includes(m)} onPress={() => toggle(date, 'mood', m)} />
+        ))}
+      </ChipRow>
+    </Group>
+  );
+  const symptoms = (
+    <Group key="symptoms" label="Symptoms">
+      <ChipRow>
+        {SYMPTOMS.map((m) => (
+          <Chip key={m} label={m} selected={log.symptoms?.includes(m)} onPress={() => toggle(date, 'symptoms', m)} />
+        ))}
+      </ChipRow>
+    </Group>
+  );
+
+  const onPeriod = phase === 'period' || !!log.flow;
+  const ordered = onPeriod ? [flow, pain, energy, mood, symptoms] : [energy, mood, flow, symptoms, pain];
+  const groups = compact ? ordered.slice(0, 3) : ordered;
+
+  const extras: React.ReactNode[] = [];
+  if (!compact) {
+    if (modules.pillReminder && mode === 'hormonal') {
+      extras.push(
+        <Group key="pill" label="Pill">
+          <ChipRow>
+            <Chip label={log.pillTaken ? 'Taken ✓' : 'Mark as taken'} selected={log.pillTaken} color={t.success} onPress={() => updateLog(date, { pillTaken: !log.pillTaken })} />
+          </ChipRow>
+        </Group>,
+      );
+    }
+    if (modules.supplements && supplements.length) {
+      extras.push(
+        <Group key="supp" label="Supplements">
+          <ChipRow>
+            {supplements.map((s) => (
+              <Chip key={s.id} label={s.name} selected={log.supplementsTaken?.includes(s.id)} color={t.success} onPress={() => toggle(date, 'supplementsTaken', s.id)} />
+            ))}
+          </ChipRow>
+        </Group>,
+      );
+    }
+    if (modules.lhTests) {
+      extras.push(
+        <Group key="lh" label="Ovulation (LH) test">
+          <ChipRow>
+            <Chip label="Positive" selected={log.lh === 'positive'} color={t.phase.ovulation} onPress={() => updateLog(date, { lh: log.lh === 'positive' ? undefined : 'positive' })} />
+            <Chip label="Negative" selected={log.lh === 'negative'} color={t.muted} onPress={() => updateLog(date, { lh: log.lh === 'negative' ? undefined : 'negative' })} />
+          </ChipRow>
+        </Group>,
+      );
+    }
+    if (modules.temperature) {
+      extras.push(
+        <Group key="temp" label="Morning temperature (°C)">
+          <TextInput
+            keyboardType="decimal-pad"
+            placeholder="36.5"
+            placeholderTextColor={t.muted}
+            defaultValue={log.temperature?.toString()}
+            onEndEditing={(e) => {
+              const v = parseFloat(e.nativeEvent.text.replace(',', '.'));
+              updateLog(date, { temperature: isNaN(v) ? undefined : v });
+            }}
+            style={{ backgroundColor: t.cardAlt, color: t.text, borderRadius: 12, padding: 12, fontSize: 16, width: 120 }}
+          />
+        </Group>,
+      );
+    }
+    if (modules.sexLog) {
+      extras.push(
+        <Group key="sex" label="Sex">
+          <ChipRow>
+            <Chip label="Protected" selected={log.sex === 'protected'} onPress={() => updateLog(date, { sex: log.sex === 'protected' ? undefined : 'protected' })} />
+            <Chip label="Unprotected" selected={log.sex === 'unprotected'} onPress={() => updateLog(date, { sex: log.sex === 'unprotected' ? undefined : 'unprotected' })} />
+          </ChipRow>
+        </Group>,
+      );
+    }
+  }
+
+  return <View style={{ gap: 16 }}>{[...groups, ...extras]}</View>;
+}

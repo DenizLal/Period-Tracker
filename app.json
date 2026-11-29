@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "AllTrack",
+    "slug": "alltrack",
+    "scheme": "alltrack",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.alltrack.ios"
+    },
+    "android": {
+      "package": "app.alltrack.android",
+      "adaptiveIcon": {
+        "backgroundColor": "#FBE3E7",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "AllTrack shows your calendar events next to your cycle and saves events you add.",
+          "remindersPermission": "AllTrack can sync your reminders."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "AllTrack uses Face ID to keep your health data private."
+        }
+      ],
+      "expo-notifications"
+    ]
+  }
+}

@@ -1,0 +1,89 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import React from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { tipsFor } from '../../lib/tips';
+import { useCycle } from '../../state/useCycle';
+import { Meal, useStore } from '../../state/store';
+import { Body, Button, Card, Header, IconButton, Row, Screen, SectionLabel, Stat, TipCard } from '../../ui/components';
+import { useTheme } from '../../ui/theme';
+
+const SLOTS: { key: Meal['slot']; label: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
+  { key: 'breakfast', label: 'Breakfast', icon: 'cafe-outline' },
+  { key: 'lunch', label: 'Lunch', icon: 'restaurant-outline' },
+  { key: 'dinner', label: 'Dinner', icon: 'moon-outline' },
+  { key: 'snack', label: 'Snacks', icon: 'ice-cream-outline' },
+];
+
+export default function Food() {
+  const t = useTheme();
+  const { today, todayInfo } = useCycle();
+  const meals = useStore((s) => s.meals).filter((m) => m.date === today);
+  const water = useStore((s) => s.logs[today]?.water ?? 0);
+  const updateLog = useStore((s) => s.updateLog);
+  const removeMeal = useStore((s) => s.removeMeal);
+  const kcal = meals.reduce((a, m) => a + (m.kcal ?? 0), 0);
+
+  return (
+    <Screen>
+      <Header subtitle="Today" title="Food" />
+
+      <Card>
+        <View style={{ flexDirection: 'row' }}>
+          <Stat value={kcal ? `${kcal}` : '–'} label="kcal logged" />
+          <Stat value={`${meals.length}`} label="Meals" />
+          <Stat value={`${water * 250} ml`} label="Water" color={t.phase.fertile} />
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <IconButton icon="remove" label="Less water" onPress={() => updateLog(today, { water: Math.max(0, water - 1) })} />
+          <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+            {Array.from({ length: 8 }, (_, i) => (
+              <View key={i} style={{ flex: 1, height: 22, borderRadius: 6, backgroundColor: i < water ? t.phase.fertile : t.cardAlt }} />
+            ))}
+          </View>
+          <IconButton icon="add" label="More water" onPress={() => updateLog(today, { water: water + 1 })} />
+        </View>
+        <Text style={{ color: t.muted, fontSize: 12 }}>One block = one glass (250 ml).</Text>
+      </Card>
+
+      {SLOTS.map((slot) => {
+        const items = meals.filter((m) => m.slot === slot.key);
+        return (
+          <Card key={slot.key}>
+            <Row
+              icon={slot.icon}
+              title={slot.label}
+              subtitle={items.length ? `${items.reduce((a, m) => a + (m.kcal ?? 0), 0)} kcal` : 'Nothing logged'}
+              right={
+                <Pressable onPress={() => router.push(`/new-meal?date=${today}&slot=${slot.key}`)} hitSlop={8} accessibilityLabel={`Add ${slot.label}`}>
+                  <Ionicons name="add-circle" size={28} color={t.accent} />
+                </Pressable>
+              }
+            />
+            {items.map((m) => (
+              <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 46 }}>
+                <Body style={{ flex: 1 }}>{m.name}</Body>
+                <Text style={{ color: t.muted, marginRight: 10 }}>{m.kcal ? `${m.kcal} kcal` : ''}</Text>
+                <Pressable onPress={() => removeMeal(m.id)} hitSlop={8} accessibilityLabel="Delete meal">
+                  <Ionicons name="close-circle-outline" size={18} color={t.muted} />
+                </Pressable>
+              </View>
+            ))}
+          </Card>
+        );
+      })}
+
+      <SectionLabel>For this phase</SectionLabel>
+      {tipsFor('food', todayInfo.phase)
+        .slice(0, 3)
+        .map((tip) => (
+          <TipCard key={tip.id} tip={tip} />
+        ))}
+
+      <Card>
+        <Row icon="barcode-outline" title="Barcode scanner, food database & recipes" subtitle="The full food tracker (like Yazio) is planned for a later version." />
+        <Button kind="soft" label="Log a meal" icon="add" onPress={() => router.push(`/new-meal?date=${today}`)} />
+      </Card>
+    </Screen>
+  );
+}

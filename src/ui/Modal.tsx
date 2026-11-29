@@ -1,0 +1,60 @@
+import { router } from 'expo-router';
+import React from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TextInputProps, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { radius, useTheme } from './theme';
+
+export function ModalScreen({ title, onSave, saveLabel = 'Save', children }: { title: string; onSave?: () => void; saveLabel?: string; children: React.ReactNode }) {
+  const t = useTheme();
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  return (
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 }}>
+        <Pressable onPress={close} hitSlop={10}>
+          <Text style={{ color: t.accent, fontSize: 17 }}>{onSave ? 'Cancel' : 'Close'}</Text>
+        </Pressable>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>{title}</Text>
+        {onSave ? (
+          <Pressable
+            onPress={() => {
+              onSave();
+              close();
+            }}
+            hitSlop={10}
+          >
+            <Text style={{ color: t.accent, fontSize: 17, fontWeight: '700' }}>{saveLabel}</Text>
+          </Pressable>
+        ) : (
+          <View style={{ width: 50 }} />
+        )}
+      </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+export function Field({ label, ...props }: TextInputProps & { label: string }) {
+  const t = useTheme();
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={{ color: t.muted, fontSize: 13, fontWeight: '700' }}>{label}</Text>
+      <TextInput
+        placeholderTextColor={t.muted}
+        {...props}
+        style={[{ backgroundColor: t.card, color: t.text, borderRadius: radius.md, padding: 14, fontSize: 16, borderWidth: 1, borderColor: t.border }, props.style]}
+      />
+    </View>
+  );
+}
+
+/** Lightweight date/time inputs that work in Expo Go without extra native modules. */
+export function isValidDate(s: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s).getTime());
+}
+export function isValidTime(s: string) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+}

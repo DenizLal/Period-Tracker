@@ -1,0 +1,192 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { CycleMode } from '../lib/cycle';
+import { ISODate, addDays, formatDay, today } from '../lib/dates';
+import { requestPermission } from '../lib/notifications';
+import type { Goal } from '../lib/tips';
+import { TabKey, useStore } from '../state/store';
+import { Body, Button, Card, Chip, ChipRow, Row } from '../ui/components';
+import { Field, isValidDate } from '../ui/Modal';
+import { GOALS, MODES } from '../ui/options';
+import { useTheme } from '../ui/theme';
+
+const STEPS = 4;
+
+export default function Onboarding() {
+  const t = useTheme();
+  const t0 = today();
+  const [step, setStep] = useState(0);
+  const [mode, setMode] = useState<CycleMode>('natural');
+  const [lastPill, setLastPill] = useState<ISODate | undefined>();
+  const [lastPeriod, setLastPeriod] = useState<ISODate | undefined>();
+  const [periodDays, setPeriodDays] = useState(5);
+  const [tabs, setTabs] = useState<Record<TabKey, boolean>>({ calendar: true, health: true, workout: true, food: true });
+  const [goal, setGoal] = useState<Goal>('loseFat');
+  const [typed, setTyped] = useState('');
+
+  const finish = async (sample = false) => {
+    const st = useStore.getState();
+    if (sample) {
+      st.loadSampleData();
+    } else if (lastPeriod) {
+      // Log the last period as medium flow so predictions can start right away.
+      for (let i = 0; i < periodDays; i++) {
+        const d = addDays(lastPeriod, i);
+        // Only fill in past days (and the start day); today onwards is for the user to confirm.
+        if (d < t0 || i === 0) st.updateLog(d, { flow: i === 1 ? 'heavy' : i >= periodDays - 1 ? 'light' : 'medium' });
+      }
+    }
+    st.updateSettings({
+      onboarded: true,
+      mode,
+      lastPillDate: mode === 'postPill' ? lastPill : undefined,
+      tabs,
+      goal,
+      modules: { ...st.settings.modules, pillReminder: mode === 'hormonal' },
+    });
+    await requestPermission().catch(() => false);
+    router.replace('/');
+  };
+
+  const dateChips = (value: ISODate | undefined, set: (d: ISODate) => void, offsets: [number, string][]) => (
+    <ChipRow>
+      {offsets.map(([n, label]) => {
+        const d = addDays(t0, -n);
+        return <Chip key={n} label={label} selected={value === d} onPress={() => set(d)} />;
+      })}
+    </ChipRow>
+  );
+
+  const pages = [
+    // 0. Welcome
+    <View key="welcome" style={{ gap: 16 }}>
+      <Text style={{ fontSize: 44 }}>🌸</Text>
+      <Text style={{ color: t.text, fontSize: 34, fontWeight: '800', letterSpacing: -0.5 }}>Welcome to AllTrack</Text>
+      <Body muted style={{ fontSize: 17, lineHeight: 24 }}>
+        Your cycle, calendar, reminders, workouts and food in one calm place, with tips backed by research.
+      </Body>
+      <Card>
+        <Row icon="flash-outline" title="Under a minute a day" subtitle="Tap, don't type. The app suggests what to log." />
+        <Row icon="school-outline" title="Honest science" subtitle="Every tip shows how strong the evidence is." />
+        <Row icon="lock-closed-outline" title="Private" subtitle="Your data stays on your phone. No ads." />
+      </Card>
+    </View>,
+
+    // 1. Cycle mode
+    <View key="mode" style={{ gap: 16 }}>
+      <Text style={{ color: t.text, fontSize: 28, fontWeight: '800' }}>Which describes you?</Text>
+      <Card>
+        {MODES.map((m) => (
+          <Pressable key={m.v} onPress={() => setMode(m.v)}>
+            <Row title={m.label} subtitle={m.desc} right={<Ionicons name={mode === m.v ? 'radio-button-on' : 'radio-button-off'} size={22} color={mode === m.v ? t.accent : t.muted} />} />
+          </Pressable>
+        ))}
+      </Card>
+      {mode === 'postPill' ? (
+        <Card>
+          <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>When did you take your last pill?</Text>
+          {dateChips(lastPill, setLastPill, [
+            [3, 'This week'],
+            [14, '2 weeks ago'],
+            [30, 'A month ago'],
+            [60, '2 months ago'],
+          ])}
+          <Field
+            label="Or type the date (YYYY-MM-DD)"
+            value={typed}
+            onChangeText={(v) => {
+              setTyped(v);
+              if (isValidDate(v)) setLastPill(v);
+            }}
+            autoCapitalize="none"
+            placeholder="2026-11-01"
+          />
+          {lastPill ? <Body muted>Last pill: {formatDay(lastPill, { day: 'numeric', month: 'long', year: 'numeric' })}</Body> : null}
+        </Card>
+      ) : null}
+    </View>,
+
+    // 2. Last period
+    <View key="period" style={{ gap: 16 }}>
+      <Text style={{ color: t.text, fontSize: 28, fontWeight: '800' }}>When did your last period start?</Text>
+      <Body muted>This lets AllTrack start predicting right away. You can skip it.</Body>
+      <Card>
+        {dateChips(lastPeriod, setLastPeriod, [
+          [0, 'Today'],
+          [1, 'Yesterday'],
+          [3, '3 days ago'],
+          [7, 'A week ago'],
+          [14, '2 weeks ago'],
+          [21, '3 weeks ago'],
+        ])}
+        <Field label="Or type the date (YYYY-MM-DD)" autoCapitalize="none" placeholder="2026-11-10" onChangeText={(v) => isValidDate(v) && setLastPeriod(v)} />
+        {mode === 'postPill' ? <Chip label="No period since stopping the pill" selected={lastPeriod === undefined} onPress={() => setLastPeriod(undefined)} /> : null}
+      </Card>
+      {lastPeriod ? (
+        <Card>
+          <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>How many days does it usually last?</Text>
+          <ChipRow>
+            {[3, 4, 5, 6, 7].map((n) => (
+              <Chip key={n} label={`${n} days`} selected={periodDays === n} onPress={() => setPeriodDays(n)} />
+            ))}
+          </ChipRow>
+        </Card>
+      ) : null}
+    </View>,
+
+    // 3. Sections & goal
+    <View key="tabs" style={{ gap: 16 }}>
+      <Text style={{ color: t.text, fontSize: 28, fontWeight: '800' }}>What do you want to use?</Text>
+      <Body muted>Only the sections you pick appear on the bottom bar. You can change this any time in Settings.</Body>
+      <Card>
+        {(
+          [
+            ['calendar', 'calendar-outline', 'Calendar & reminders'],
+            ['health', 'water-outline', 'Cycle tracking'],
+            ['workout', 'barbell-outline', 'Workouts'],
+            ['food', 'nutrition-outline', 'Food & water'],
+          ] as const
+        ).map(([k, icon, label]) => (
+          <Row key={k} icon={icon} title={label} right={<Switch value={tabs[k]} onValueChange={(v) => setTabs({ ...tabs, [k]: v })} trackColor={{ true: t.accent }} thumbColor="#fff" />} />
+        ))}
+      </Card>
+      {tabs.workout ? (
+        <Card>
+          <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>Your fitness goal</Text>
+          <ChipRow>
+            {GOALS.map((g) => (
+              <Chip key={g.v} label={g.label} selected={goal === g.v} onPress={() => setGoal(g.v)} />
+            ))}
+          </ChipRow>
+        </Card>
+      ) : null}
+    </View>,
+  ];
+
+  const canNext = step !== 1 || mode !== 'postPill' || !!lastPill;
+
+  return (
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
+      <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 12 }}>
+        {Array.from({ length: STEPS }, (_, i) => (
+          <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? t.accent : t.border }} />
+        ))}
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        {pages[step]}
+      </ScrollView>
+      <View style={{ padding: 20, gap: 10 }}>
+        <Button
+          label={step === STEPS - 1 ? 'Start using AllTrack' : step === 2 && !lastPeriod ? 'Skip' : 'Continue'}
+          onPress={() => (step === STEPS - 1 ? finish() : canNext && setStep(step + 1))}
+          style={{ opacity: canNext ? 1 : 0.5 }}
+        />
+        {step === 0 ? <Button kind="plain" label="Explore with sample data" onPress={() => finish(true)} /> : null}
+        {step > 0 ? <Button kind="plain" label="Back" onPress={() => setStep(step - 1)} /> : null}
+      </View>
+    </SafeAreaView>
+  );
+}
