@@ -114,6 +114,7 @@ export default function RootLayout() {
           <Stack.Screen name="new-meal" options={{ presentation: 'modal' }} />
           <Stack.Screen name="new-reminder" options={{ presentation: 'modal' }} />
           <Stack.Screen name="help" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
           <Stack.Screen name="phase" options={{ presentation: 'modal' }} />
           <Stack.Screen name="category" options={{ presentation: 'modal' }} />
           <Stack.Screen name="nutrition-setup" options={{ presentation: 'modal' }} />

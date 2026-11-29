@@ -309,6 +309,11 @@ function DayPage({
       </Card>
 
 
+      {/* Test version: an easy way to tell the developer what to change */}
+      <Pressable onPress={() => router.push('/feedback?page=Today')} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: 999, borderWidth: 1, borderColor: t.border, backgroundColor: t.card, opacity: pressed ? 0.8 : 1 })}>
+        <Ionicons name="chatbubble-ellipses-outline" size={18} color={ct.accent} />
+        <Text style={{ color: ct.accent, fontSize: 15, fontWeight: '700' }}>Send feedback</Text>
+      </Pressable>
       <Text style={{ fontSize: 12, color: t.muted, textAlign: 'center' }}>AllTrack gives general information, not medical advice or contraception.</Text>
     </>
   );

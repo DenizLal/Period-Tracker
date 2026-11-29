@@ -94,7 +94,7 @@ export const GUIDE_STEPS: Step[] = [
   },
   {
     title: "You're ready! 🎉",
-    body: 'Next, the practice data is deleted and you set up AllTrack with your own data. You can replay this tour any time in Settings.',
+    body: 'Next, the practice data is deleted and you set up AllTrack with your own data. You can replay this tour any time in Settings. Something to change? "Send feedback" at the bottom of Today or in Settings goes straight to the developer.',
   },
 ];
 

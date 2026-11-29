@@ -143,6 +143,8 @@ export type Settings = {
   deviceCalendarId?: string;
   /** Phone calendars not shown in AllTrack. */
   hiddenDeviceCalendars?: string[];
+  /** Name put on feedback messages (remembered for next time). */
+  feedbackName?: string;
   /** Also save workouts to the phone calendar. */
   syncWorkoutsToDevice?: boolean;
 };

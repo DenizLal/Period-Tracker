@@ -85,6 +85,14 @@ export default function Settings() {
           right={<Ionicons name="chevron-forward" size={18} color={ct.muted} />}
         />
         <Row
+          icon="chatbubble-ellipses-outline"
+          iconColor={ct.accent}
+          title="Send feedback"
+          subtitle="Tell the developer what to change or add"
+          onPress={() => router.push('/feedback')}
+          right={<Ionicons name="chevron-forward" size={18} color={ct.muted} />}
+        />
+        <Row
           icon="school-outline"
           iconColor={ct.accent}
           title="Replay the guided tour"
