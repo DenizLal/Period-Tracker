@@ -4,14 +4,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ISODate, addDays, diffDays, formatDay, formatRange, monthTitle, startOfMonth, startOfWeek, today as todayISO } from '../../lib/dates';
 import { ringModel } from '../../lib/ring';
-import { suggestWorkout, tipOfTheDay } from '../../lib/tips';
+import { suggestWorkout } from '../../lib/tips';
 import { eventTimeLabel, useAgenda } from '../../state/useAgenda';
 import { useCycle } from '../../state/useCycle';
 import { useStore } from '../../state/store';
 import { useUi } from '../../state/ui';
 import { MonthGrid, WeekdayHeader } from '../../ui/CalendarParts';
 import { CheckIn } from '../../ui/CheckIn';
-import { Banner, Body, Button, Card, Divider, Header, IconButton, IconName, Row, Screen, SectionLabel, Stat, TipCard, Title } from '../../ui/components';
+import { Banner, Body, Button, Card, Divider, Header, IconButton, IconName, Row, Screen, SectionLabel, Stat, Title } from '../../ui/components';
 import { CalorieCard } from '../../ui/CalorieCard';
 import { CycleRing } from '../../ui/CycleRing';
 import { HelpButton, useHelp } from '../../ui/Help';
@@ -120,7 +120,6 @@ function DayPage({ date, cycle, agenda, showMonth }: { date: ISODate; cycle: Cyc
   );
 
   const suggestion = suggestWorkout({ pain: log?.pain, energy: log?.energy, phase, goals: settings.goals, workoutsThisWeek: weekWorkouts.length, dayIndex: diffDays('2026-01-01', date) });
-  const tip = tipOfTheDay(phase, diffDays('2026-01-01', date), settings.mode === 'postPill');
   const loggedExtras = [...(log?.mood ?? []), ...(log?.symptoms ?? [])];
 
   const nextLine = !isToday
@@ -262,8 +261,6 @@ function DayPage({ date, cycle, agenda, showMonth }: { date: ISODate; cycle: Cyc
         ) : null}
       </Card>
 
-      <SectionLabel>{isToday ? 'Tip of the day' : `Tip · ${label}`}</SectionLabel>
-      <TipCard tip={tip} />
 
       <Text style={{ fontSize: 12, color: t.muted, textAlign: 'center' }}>AllTrack gives general information, not medical advice or contraception.</Text>
     </>

@@ -11,7 +11,8 @@ export function ModalScreen({ title, onSave, saveLabel = 'Save', hideCancel, chi
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
       <Backdrop />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 }}>
+      {/* Extra room so Cancel / Save stay clear of the sheet's rounded corners on iPhone */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingTop: 20, paddingBottom: 12 }}>
         {hideCancel ? (
           <View style={{ width: 50 }} />
         ) : (

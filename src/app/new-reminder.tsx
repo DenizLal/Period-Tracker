@@ -44,6 +44,7 @@ export default function NewReminder() {
       note: note.trim() || undefined,
       repeat,
       weekdays: repeat === 'weekdays' ? weekdays : undefined,
+      every: repeat === 'interval' ? 2 : undefined,
       start,
       times: [...new Set(times)].sort(),
       notify,
@@ -77,6 +78,7 @@ export default function NewReminder() {
       <SectionLabel>How often?</SectionLabel>
       <ChipRow>
         <Chip label="Every day" selected={repeat === 'daily'} onPress={() => setRepeat('daily')} />
+        <Chip label="Every other day" selected={repeat === 'interval'} onPress={() => setRepeat('interval')} />
         <Chip label="Some days" selected={repeat === 'weekdays'} onPress={() => setRepeat('weekdays')} />
         <Chip label="Once" selected={repeat === 'once'} onPress={() => setRepeat('once')} />
       </ChipRow>
@@ -97,7 +99,7 @@ export default function NewReminder() {
           {!valid ? <Text style={{ color: ct.warning, fontSize: 13 }}>Pick at least one day.</Text> : null}
         </Card>
       ) : null}
-      <DateField label={repeat === 'once' ? 'Date' : 'Starting'} value={start} onChange={setStart} />
+      <DateField label={repeat === 'once' ? 'Date' : repeat === 'interval' ? 'First day (then every other day)' : 'Starting'} value={start} onChange={setStart} />
 
       <SectionLabel>{times.length > 1 ? 'Times' : 'Time'}</SectionLabel>
       <Card>

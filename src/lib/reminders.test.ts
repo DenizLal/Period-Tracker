@@ -31,6 +31,12 @@ describe('reminders', () => {
     expect(list.map((o) => `${o.time} ${o.reminder.title} ${o.done}`)).toEqual(['08:00 Iron false', '09:00 Pill false', '20:00 Iron true']);
   });
 
+  it('every other day counts from the start', () => {
+    const r: Reminder = { ...base, repeat: 'interval', every: 2 };
+    expect(['2026-11-01', '2026-11-02', '2026-11-03', '2026-12-01'].map((d) => occursOn(r, d))).toEqual([true, false, true, true]);
+    expect(scheduleLabel(r)).toBe('Every other day · 08:00');
+  });
+
   it('describes the schedule', () => {
     expect(scheduleLabel(base)).toBe('Every day · 08:00');
     expect(scheduleLabel({ ...base, repeat: 'weekdays', weekdays: [5, 1, 3] })).toBe('Mon, Wed, Fri · 08:00');

@@ -1,15 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
-import { formatDay } from '../lib/dates';
+import { addDays, formatDay } from '../lib/dates';
 import { orbColors } from '../lib/orbColors';
 import { PHASE_INFO } from '../lib/phases';
 import type { RingModel } from '../lib/ring';
 import { headFont, labelFont } from './components';
 import { useTheme } from './theme';
 
-const SIZE = 284;
+const SIZE = 304;
+/** Clean sans-serif for the small numbers and dates around the ring. */
+const SVG_FONT = Platform.select({ ios: 'Helvetica Neue', android: 'sans-serif', default: 'system-ui, -apple-system, Helvetica, Arial, sans-serif' });
 const C = SIZE / 2;
 const R = 104;
 const STROKE = 18;
@@ -38,9 +40,15 @@ export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressC
   const todayDay = model.days.find((d) => d.isToday) ?? model.days[model.days.length - 1];
   const info = PHASE_INFO[todayDay.phase === 'none' ? 'luteal' : todayDay.phase];
   const marker = polar((todayDay.day - 0.5) * step);
-  const dateLabel = polar((todayDay.day - 0.5) * step, R - STROKE / 2 - 22);
-  // Day numbers around the inside: 1 and every 7 days (skipping any too close to the end, next to day 1).
-  const labels = [1, 7, 14, 21, 28, 35].filter((d) => d === 1 || model.total - d >= 4);
+  // Today's calendar date sits just outside the ring, next to the marker.
+  const todayAngle = (todayDay.day - 0.5) * step;
+  const dateLabel = polar(todayAngle, R + STROKE / 2 + 22);
+  // The expected start of the next period, outside the ring just before the top.
+  const nextStart = addDays(model.start, model.total);
+  const periodLabel = polar(-16, R + STROKE / 2 + 18);
+  const showPeriodLabel = todayAngle < 320;
+  // Cycle-day numbers around the outside: 1 and every 7 days, leaving room for the date labels.
+  const labels = [1, 7, 14, 21, 28, 35].filter((d) => (d === 1 || model.total - d >= 4) && Math.abs(d - todayDay.day) > 2 && !(d === 1 && todayDay.day <= 3));
 
   return (
     <View style={{ width: SIZE, height: SIZE, alignSelf: 'center' }}>
@@ -82,7 +90,7 @@ export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressC
           {labels.map((n) => {
             const p = polar((n - 0.5) * step, R + STROKE / 2 + 12);
             return (
-              <SvgText key={n} x={p.x} y={p.y + 4} fontSize={11} fontWeight="600" fill={t.muted} textAnchor="middle">
+              <SvgText fontFamily={SVG_FONT} key={n} x={p.x} y={p.y + 4} fontSize={11} fontWeight="600" fill={t.muted} textAnchor="middle">
                 {n}
               </SvgText>
             );
@@ -94,11 +102,16 @@ export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressC
           ) : (
             <Circle cx={marker.x} cy={marker.y} r={16} fill={t.todayBg} stroke={t.phase[todayDay.phase]} strokeWidth={4} />
           )}
-          {/* Tiny calendar date next to the cycle-day marker, so the two are never mixed up */}
-          <SvgText x={dateLabel.x} y={dateLabel.y + 3} fontSize={9} fontWeight="600" fill={t.muted} textAnchor="middle">
+          {/* Tiny calendar dates outside the ring, so cycle day and date are never mixed up */}
+          <SvgText fontFamily={SVG_FONT} x={dateLabel.x} y={dateLabel.y + 3.5} fontSize={10} fontWeight="700" fill={t.text} textAnchor="middle">
             {formatDay(todayDay.date, { day: 'numeric', month: 'short' })}
           </SvgText>
-          <SvgText x={marker.x} y={marker.y + 5} fontSize={14} fontWeight="800" fill={orbs ? '#FFFFFF' : t.todayText} textAnchor="middle">
+          {showPeriodLabel ? (
+            <SvgText fontFamily={SVG_FONT} x={periodLabel.x} y={periodLabel.y + 3.5} fontSize={10} fontWeight="700" fill={t.phase.period} textAnchor="middle">
+              {`~${formatDay(nextStart, { day: 'numeric', month: 'short' })}`}
+            </SvgText>
+          ) : null}
+          <SvgText fontFamily={SVG_FONT} x={marker.x} y={marker.y + 5} fontSize={14} fontWeight="800" fill={orbs ? '#FFFFFF' : t.todayText} textAnchor="middle">
             {todayDay.day}
           </SvgText>
         </G>

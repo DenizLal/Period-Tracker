@@ -111,7 +111,7 @@ export type Settings = {
   /** Show reminders in the Calendar tab (default off). */
   calendarShowReminders?: boolean;
   /** Look of the app; see src/ui/theme.ts */
-  theme: 'classic' | 'plum' | 'aura' | 'glow' | 'pinkglass' | 'orbs' | 'plumglass';
+  theme: 'plum' | 'aura' | 'glow' | 'pinkglass' | 'plumglass';
   tabs: Record<TabKey, boolean>;
   mode: CycleMode;
   lastPillDate?: ISODate;
@@ -153,7 +153,7 @@ function detectDateOrder(): DateOrder {
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   dateOrder: detectDateOrder(),
-  theme: 'classic',
+  theme: 'aura',
   customMoods: [],
   customSymptoms: [],
   customWorkoutTypes: [],
@@ -336,6 +336,8 @@ export const useStore = create<State & Actions>()(
             ...old,
             tabs: { ...DEFAULT_SETTINGS.tabs, ...old.tabs },
             modules: { ...DEFAULT_SETTINGS.modules, ...old.modules },
+            // Looks that were removed (Classic, Aura Orbs) fall back to Soft Aura.
+            theme: (['plum', 'aura', 'glow', 'pinkglass', 'plumglass'] as string[]).includes(old.theme ?? '') ? old.theme! : 'aura',
           },
         };
       },

@@ -8,7 +8,8 @@ import { removeFromDevice } from '../../state/calendarSync';
 import { useCycle } from '../../state/useCycle';
 import { Workout, useStore } from '../../state/store';
 import { workoutIcon, workoutTitle } from '../../lib/workoutTypes';
-import { Body, Button, Card, Divider, Empty, Header, IconName, Row, Screen, SectionLabel, Stat, TipCard } from '../../ui/components';
+import { Body, Button, Card, Divider, Empty, Header, IconName, Row, Screen, SectionLabel, Stat } from '../../ui/components';
+import { TipsButton } from '../../ui/TipsButton';
 import { formatTime } from '../../ui/TimeField';
 import { useCardTheme } from '../../ui/theme';
 
@@ -111,12 +112,7 @@ export default function WorkoutScreen() {
         ))}
       </Card>
 
-      <SectionLabel>What the research says</SectionLabel>
-      {tipsFor('workout', todayInfo.phase)
-        .slice(0, 3)
-        .map((tip) => (
-          <TipCard key={tip.id} tip={tip} />
-        ))}
+      <TipsButton tips={tipsFor('workout', todayInfo.phase)} title="What the research says" />
 
       <Card>
         <Row icon="watch-outline" title="Sync from Apple Watch, Garmin, Fitbit" subtitle="Automatic workout import is coming in the next test version." />

@@ -7,7 +7,8 @@ import { tipsFor } from '../../lib/tips';
 import { useCycle } from '../../state/useCycle';
 import { useStore } from '../../state/store';
 import { CycleCalendar } from '../../ui/CycleCalendar';
-import { Banner, Body, Button, Card, Divider, Header, Row, Screen, SectionLabel, Stat, TipCard, Title } from '../../ui/components';
+import { Banner, Body, Button, Card, Divider, Header, Row, Screen, SectionLabel, Stat, Title } from '../../ui/components';
+import { TipsButton } from '../../ui/TipsButton';
 import { useCardTheme, useTheme } from '../../ui/theme';
 
 export default function Health() {
@@ -127,12 +128,7 @@ export default function Health() {
         <Row icon="watch-outline" title="Apple Health, Garmin & Fitbit" subtitle="Sleep, heart rate, temperature and workouts. Coming in the next test version." />
       </Card>
 
-      <SectionLabel>Good to know</SectionLabel>
-      {tipsFor('body', todayInfo.phase, { postPill: settings.mode === 'postPill' })
-        .slice(0, 2)
-        .map((tip) => (
-          <TipCard key={tip.id} tip={tip} />
-        ))}
+      <TipsButton tips={tipsFor('body', todayInfo.phase, { postPill: settings.mode === 'postPill' })} title="Good to know" />
       <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>Not a contraceptive. All predictions are estimates.</Text>
     </Screen>
   );

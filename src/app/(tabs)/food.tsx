@@ -6,7 +6,8 @@ import { tipsFor } from '../../lib/tips';
 import { useCycle } from '../../state/useCycle';
 import { Meal, useStore } from '../../state/store';
 import { CalorieCard } from '../../ui/CalorieCard';
-import { Body, Button, Card, Header, IconButton, Row, Screen, SectionLabel, TipCard } from '../../ui/components';
+import { Body, Button, Card, Header, IconButton, Row, Screen } from '../../ui/components';
+import { TipsButton } from '../../ui/TipsButton';
 import { useCardTheme, useTheme } from '../../ui/theme';
 
 const SLOTS: { key: Meal['slot']; label: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
@@ -78,12 +79,7 @@ export default function Food() {
         );
       })}
 
-      <SectionLabel>For this phase</SectionLabel>
-      {tipsFor('food', todayInfo.phase)
-        .slice(0, 3)
-        .map((tip) => (
-          <TipCard key={tip.id} tip={tip} />
-        ))}
+      <TipsButton tips={tipsFor('food', todayInfo.phase)} title="Food tips for this phase" />
 
       <Card>
         <Row icon="barcode-outline" title="Barcode scanner, food database & recipes" subtitle="The full food tracker (like Yazio) is planned for a later version." />

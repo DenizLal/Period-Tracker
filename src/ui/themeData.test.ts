@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { THEMES, Theme, classicDark } from './themeData';
+import { THEMES, Theme } from './themeData';
 
 /** CIE76 colour difference in Lab space; ~2.3 is "just noticeable", 20+ is clearly different. */
 function hexToLab(hex: string) {
@@ -32,9 +32,9 @@ function pairs(t: Theme) {
 }
 
 describe('cycle colours are easy to tell apart in every theme', () => {
-  const all = [...THEMES, classicDark, ...THEMES.filter((t) => t.cardSurface).map((t) => ({ ...t.cardSurface!, name: `${t.name} (cards)` }))];
+  const all = [...THEMES, ...THEMES.filter((t) => t.cardSurface).map((t) => ({ ...t.cardSurface!, name: `${t.name} (cards)` }))];
   for (const t of all) {
-    it(t.name + (t === classicDark ? ' (dark)' : ''), () => {
+    it(t.name, () => {
       for (const [a, b, d] of pairs(t)) expect(d, `${a} vs ${b}`).toBeGreaterThanOrEqual(MIN_DIFFERENCE);
     });
   }

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Animated, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DayInfo } from '../../lib/cycle';
@@ -76,6 +76,29 @@ export default function CalendarScreen() {
   const pinchBase = useRef(48);
   const lastScale = useRef(1);
   const zoomingHours = view === 'week' || view === 'day';
+  // While pinching between views the page follows your fingers, then the new view fades in.
+  const [scale] = useState(() => new Animated.Value(1));
+  const [fade] = useState(() => new Animated.Value(1));
+  const native = Platform.OS !== 'web';
+  const animateIn = (dir: 1 | -1) => {
+    scale.setValue(dir > 0 ? 0.92 : 1.08);
+    fade.setValue(0.15);
+    Animated.parallel([
+      Animated.timing(scale, { toValue: 1, duration: 230, useNativeDriver: native }),
+      Animated.timing(fade, { toValue: 1, duration: 230, useNativeDriver: native }),
+    ]).start();
+  };
+  const changeView = (v: View_) => {
+    if (v === view) return;
+    setView(v);
+    animateIn(ORDER.indexOf(v) > ORDER.indexOf(view) ? 1 : -1);
+  };
+  // Hour zoom: at most one redraw per frame.
+  const pendingHour = useRef<number | null>(null);
+  const flushHour = () => {
+    if (pendingHour.current !== null) setHourH(pendingHour.current);
+    pendingHour.current = null;
+  };
   const pinch = usePinchGesture({
     runOnJS: true,
     disableReanimated: true,
@@ -84,12 +107,20 @@ export default function CalendarScreen() {
     },
     onUpdate: (e) => {
       lastScale.current = e.scale;
-      if (zoomingHours) setHourH(Math.round(Math.max(MIN_HOUR, Math.min(MAX_HOUR, pinchBase.current * e.scale))));
+      if (zoomingHours) {
+        const next = Math.round(Math.max(MIN_HOUR, Math.min(MAX_HOUR, pinchBase.current * e.scale)) / 2) * 2;
+        if (pendingHour.current === null) requestAnimationFrame(flushHour);
+        pendingHour.current = next;
+      } else {
+        scale.setValue(Math.max(0.88, Math.min(1.12, 1 + (e.scale - 1) * 0.45)));
+      }
     },
     onDeactivate: () => {
       if (!zoomingHours) {
-        if (lastScale.current > 1.2) setView((v) => ORDER[Math.min(ORDER.length - 1, ORDER.indexOf(v) + 1)]);
-        else if (lastScale.current < 0.83) setView((v) => ORDER[Math.max(0, ORDER.indexOf(v) - 1)]);
+        const i = ORDER.indexOf(view);
+        if (lastScale.current > 1.15 && i < ORDER.length - 1) changeView(ORDER[i + 1]);
+        else if (lastScale.current < 0.87 && i > 0) changeView(ORDER[i - 1]);
+        else Animated.spring(scale, { toValue: 1, useNativeDriver: native, speed: 20, bounciness: 4 }).start();
         tap();
       }
       lastScale.current = 1;
@@ -144,8 +175,11 @@ export default function CalendarScreen() {
             <Pressable
               key={v}
               onPress={() => {
-                if (v === 'week' || v === 'day') goTo(view === 'month' ? selected : gridDay, v);
-                else setView(v);
+                if (v === view) return;
+                if (v === 'week' || v === 'day') {
+                  goTo(view === 'month' ? selected : gridDay, v);
+                  animateIn(ORDER.indexOf(v) > ORDER.indexOf(view) ? 1 : -1);
+                } else changeView(v);
               }}
               style={{ flex: 1, paddingVertical: 7, borderRadius: 8, backgroundColor: view === v ? t.card : 'transparent', alignItems: 'center' }}
             >
@@ -156,6 +190,7 @@ export default function CalendarScreen() {
       </View>
 
       <GestureDetector gesture={pinch}>
+        <Animated.View style={{ flex: 1, opacity: fade, transform: [{ scale }] }}>
         {view === 'week' || view === 'day' ? (
           <View style={{ flex: 1, paddingTop: 8 }}>
             <TimeGrid
@@ -185,7 +220,7 @@ export default function CalendarScreen() {
             {view === 'year' ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 }}>
                 {Array.from({ length: 12 }, (_, i) => `${month.slice(0, 4)}-${String(i + 1).padStart(2, '0')}-01`).map((m) => (
-                  <Pressable key={m} style={{ width: '31%' }} onPress={() => { setMonth(m); setView('month'); }}>
+                  <Pressable key={m} style={{ width: '31%' }} onPress={() => { setMonth(m); changeView('month'); }}>
                     <Text style={{ color: m.slice(0, 7) === today.slice(0, 7) ? t.accent : t.text, fontWeight: '700', marginBottom: 4 }}>{formatDay(m, { month: 'short' })}</Text>
                     <MonthGrid month={m} info={info} today={today} size={16} />
                   </Pressable>
@@ -215,6 +250,7 @@ export default function CalendarScreen() {
             <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>Swipe sideways to change the month. Pinch to switch views.</Text>
           </ScrollView>
         )}
+        </Animated.View>
       </GestureDetector>
       {/* Add a plan from any view */}
       <Pressable

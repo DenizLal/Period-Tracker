@@ -1,6 +1,6 @@
 import type { Phase } from '../lib/cycle';
 
-export type ThemeId = 'classic' | 'plum' | 'aura' | 'glow' | 'pinkglass' | 'orbs' | 'plumglass';
+export type ThemeId = 'plum' | 'aura' | 'glow' | 'pinkglass' | 'plumglass';
 
 type PhaseColors = Record<Phase, string>;
 
@@ -60,27 +60,6 @@ const soft = (c: PhaseColors, alpha: string): PhaseColors => ({
 });
 
 // ───────────── Classic (light & dark follow the phone) ─────────────
-export const classicLight: Theme = {
-  id: 'classic', name: 'Classic', dark: false,
-  bg: '#FAF7F5', card: '#FFFFFF', cardAlt: '#F4EFEC', text: '#2A2226', muted: '#8C8085', border: '#ECE4E0',
-  accent: '#D9546C', accentSoft: '#FBE3E7', onAccent: '#FFFFFF', chipOn: '#D9546C', chipOnText: '#FFFFFF',
-  success: '#3E9B74', warning: '#C9821C', warningSoft: '#FBEFD9',
-  phase: { period: '#E35D74', follicular: '#4FB38A', fertile: '#B9A6F0', ovulation: '#6640C8', luteal: '#E9A55A', none: '#CFC6C3' },
-  phaseSoft: { period: '#FBE1E6', follicular: '#E3F2EA', fertile: '#EEE8FA', ovulation: '#E4DCF7', luteal: '#FBEBD8', none: 'transparent' },
-  evidence: EVIDENCE_LIGHT, todayBg: '#D9546C', todayText: '#FFFFFF',
-  tabBg: '#FFFFFF', tabActive: '#D9546C', tabInactive: '#8C8085',
-  font: {}, calendarStyle: 'filled', ringStyle: 'arc',
-};
-export const classicDark: Theme = {
-  ...classicLight, dark: true,
-  bg: '#141012', card: '#1F191C', cardAlt: '#2A2226', text: '#F5EEF0', muted: '#A3969B', border: '#33292D',
-  accent: '#EE6F86', accentSoft: '#3D2229', chipOn: '#EE6F86', success: '#5CC196', warning: '#E6A443', warningSoft: '#3A2D17',
-  phase: { period: '#EE6F86', follicular: '#5CC596', fertile: '#C9BAF7', ovulation: '#8C66F2', luteal: '#EDB06B', none: '#4A3F43' },
-  phaseSoft: { period: '#432129', follicular: '#1E3329', fertile: '#2B2540', ovulation: '#332A4E', luteal: '#3C2D1C', none: 'transparent' },
-  evidence: EVIDENCE_DARK, todayBg: '#EE6F86', tabBg: '#1F191C', tabActive: '#EE6F86', tabInactive: '#A3969B',
-};
-
-// ───────────── Plum & Cream ─────────────
 const PLUM_PHASE: PhaseColors = { period: '#F2A98A', follicular: '#9CC78D', fertile: '#D2C0F2', ovulation: '#9B78DE', luteal: '#F2D57A', none: 'rgba(251,237,228,.25)' };
 const PLUM_FONTS = { head: 'CormorantGaramond_500Medium_Italic', month: 'CormorantGaramond_500Medium', label: 'JosefinSans_400Regular', labelUpper: true, monthLower: true };
 const plum: Theme = {
@@ -175,34 +154,16 @@ const pinkGlass: Theme = {
 };
 
 // ───────────── Aura Orbs ─────────────
-const ORBS_PHASE: PhaseColors = { period: '#FF4D6D', follicular: '#06B6D4', fertile: '#8B5CF6', ovulation: '#C026D3', luteal: '#FB8500', none: '#D8D0C6' };
-const orbs: Theme = {
-  id: 'orbs', name: 'Aura Orbs', dark: false,
-  bg: '#F7F3EC', card: 'rgba(255,255,255,.82)', cardAlt: '#F3EEE7', text: '#2D2A33', muted: '#8E8794', border: 'rgba(255,255,255,.95)',
-  accent: '#D6336C', accentSoft: '#FBE3EA', onAccent: '#FFFFFF', chipOn: '#2D2A33', chipOnText: '#FFFFFF',
-  success: '#0E9AA7', warning: '#D9600A', warningSoft: '#FFF0E0',
-  phase: ORBS_PHASE, phaseSoft: soft(ORBS_PHASE, '26'), evidence: EVIDENCE_LIGHT,
-  todayBg: '#2D2A33', todayText: '#FFFFFF', tabBg: 'rgba(248,244,238,.98)', tabActive: '#2D2A33', tabInactive: '#A39DA8',
-  font: { head: 'InstrumentSerif_400Regular', month: 'InstrumentSerif_400Regular', label: 'DMSans_500Medium', labelUpper: true },
-  backdrop: {
-    colors: ['#F7F3EC', '#F7F3EC'],
-    blobs: [
-      { x: 85, y: 10, r: 36, color: '#8B5CF6', opacity: 0.16 },
-      { x: 10, y: 88, r: 34, color: '#FF9F1C', opacity: 0.14 },
-    ],
-  },
-  calendarStyle: 'orbs', ringStyle: 'orbs', ringGlow: true,
-};
+export const THEMES: Theme[] = [aura, pinkGlass, plum, plumGlass, glow];
 
-export const THEMES: Theme[] = [classicLight, plum, plumGlass, aura, glow, pinkGlass, orbs];
+/** Used when no (or a removed) look is stored. */
+export const DEFAULT_THEME = aura;
 
 export const THEME_DESCRIPTIONS: Record<ThemeId, string> = {
-  classic: 'Clean and simple. Follows your phone’s light or dark mode.',
   plum: 'Cozy plum with cream cards and soft peach.',
   plumglass: 'Plum colors with frosted glass and soft glows.',
   aura: 'Warm off-white with blurry sunset glows.',
   glow: 'Night mode with glowing pastel colors.',
   pinkglass: 'Dusty pink with frosted glass cards.',
-  orbs: 'Vibrant, colorful orbs for every day.',
 };
 

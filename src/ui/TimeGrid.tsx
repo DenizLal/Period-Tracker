@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import type { DayInfo } from '../lib/cycle';
 import { ISODate, addDays, formatDay, fromISO } from '../lib/dates';
@@ -15,7 +15,7 @@ import { useTheme } from './theme';
 const AXIS_W = 40;
 const HEADER_H = 62;
 /** Days loaded on each side of the anchor; the window re-centres as you scroll. */
-const SPAN = 28;
+const SPAN = 14;
 
 type Props = {
   anchor: ISODate;
@@ -41,13 +41,18 @@ type Props = {
  */
 export function TimeGrid({ anchor, mode, items, info, logs, today, showFertile, showCycle, hourHeight: HH, onPressItem, onPressSlot, onPressDay, onVisibleChange }: Props) {
   const t = useTheme();
+  // Grid lines: a soft grey/white that is visible on every background (card borders can be white).
+  const line = t.dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.09)';
   const hScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const vScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const axisScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [windowAnchor, setWindowAnchor] = useState(anchor);
-  const [scrollX, setScrollX] = useState(0);
-  const [scrollY, setScrollY] = useState(0);
+  // Scroll positions live in refs so scrolling doesn't redraw the whole grid;
+  // only the small "earlier / later" markers update when they change.
+  const scrollX = useRef(0);
+  const scrollY = useRef(0);
+  const [marks, setMarks] = useState({ above: 0, aboveY: 0, below: 0, belowY: 0 });
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const single = mode === 'day';
@@ -81,6 +86,7 @@ export function TimeGrid({ anchor, mode, items, info, logs, today, showFertile, 
     if (!gridH) return;
     const y = (days.slice(SPAN, SPAN + 4).includes(today) ? Math.max(0, Math.min(now.getHours() - 1, 16)) : 7) * HH;
     const id = setTimeout(() => {
+      scrollY.current = y;
       vScroll.current?.scrollTo({ y, animated: false });
       axisScroll.current?.scrollTo({ y, animated: false });
     }, 0);
@@ -98,25 +104,46 @@ export function TimeGrid({ anchor, mode, items, info, logs, today, showFertile, 
   };
   const onHScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const x = e.nativeEvent.contentOffset.x;
-    setScrollX(x);
+    scrollX.current = x;
+    updateMarks();
     if (settleTimer.current) clearTimeout(settleTimer.current);
     settleTimer.current = setTimeout(() => settleX(x), Platform.OS === 'web' ? 160 : 260);
   };
   const onVScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y;
     axisScroll.current?.scrollTo({ y, animated: false });
-    setScrollY(y);
+    scrollY.current = y;
+    updateMarks();
   };
 
   // Plans in the visible columns that are above or below the visible hours.
-  const visibleFrom = colW ? Math.floor(scrollX / colW) : SPAN;
-  const visibleTo = colW ? Math.ceil((scrollX + size.w - AXIS_W) / colW) : SPAN + 3;
-  const visibleDays = new Set(days.slice(visibleFrom, visibleTo));
-  const timed = items.filter((i) => i.time && visibleDays.has(i.date));
   const top = (i: AgendaItem) => (parseInt(i.time!.slice(0, 2), 10) * 60 + parseInt(i.time!.slice(3, 5), 10)) * (HH / 60);
-  const above = timed.filter((i) => top(i) + HH / 2 < scrollY);
-  const below = timed.filter((i) => top(i) > scrollY + gridH - 12);
+  function updateMarks() {
+    if (!colW) return;
+    const from = Math.floor(scrollX.current / colW);
+    const to = Math.ceil((scrollX.current + size.w - AXIS_W) / colW);
+    const visibleDays = new Set(days.slice(from, to));
+    const timed = items.filter((i) => i.time && visibleDays.has(i.date));
+    const above = timed.filter((i) => top(i) + HH / 2 < scrollY.current).map(top);
+    const below = timed.filter((i) => top(i) > scrollY.current + gridH - 12).map(top);
+    const next = { above: above.length, aboveY: above.length ? Math.min(...above) : 0, below: below.length, belowY: below.length ? Math.min(...below) : 0 };
+    setMarks((m) => (m.above === next.above && m.below === next.below && m.aboveY === next.aboveY && m.belowY === next.belowY ? m : next));
+  }
+  useEffect(updateMarks);
   const jump = (y: number) => vScroll.current?.scrollTo({ y: Math.max(0, y - 20), animated: true });
+
+  // Zooming the hours keeps the middle of the screen in place.
+  const prevHH = useRef(HH);
+  useLayoutEffect(() => {
+    const old = prevHH.current;
+    prevHH.current = HH;
+    if (old === HH || !gridH) return;
+    const mid = scrollY.current + gridH / 2;
+    const y = Math.max(0, (mid * HH) / old - gridH / 2);
+    scrollY.current = y;
+    vScroll.current?.scrollTo({ y, animated: false });
+    axisScroll.current?.scrollTo({ y, animated: false });
+  }, [HH, gridH]);
 
   const column = (d: ISODate) => {
     const blocks = layoutDay(items.filter((i): i is AgendaItem & { time: string } => i.date === d && !!i.time));
@@ -126,11 +153,8 @@ export function TimeGrid({ anchor, mode, items, info, logs, today, showFertile, 
         // Tap an empty spot to plan something at that hour.
         onPress={(e) => onPressSlot(d, Math.min(23, Math.floor(e.nativeEvent.locationY / HH)))}
         accessibilityLabel={`Add a plan on ${formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' })}`}
-        style={{ width: colW, height: 24 * HH, borderLeftWidth: 1, borderLeftColor: t.border }}
+        style={{ width: colW, height: 24 * HH, borderLeftWidth: 1, borderLeftColor: line }}
       >
-        {Array.from({ length: 24 }, (_, h) => (
-          <View key={h} pointerEvents="none" style={{ position: 'absolute', top: h * HH, left: 0, right: 0, borderTopWidth: 1, borderTopColor: t.border }} />
-        ))}
         {blocks.map(({ item, startMin, endMin, col, cols }) => {
           const y = (startMin / 60) * HH;
           const h = ((endMin - startMin) / 60) * HH - 2;
@@ -167,7 +191,7 @@ export function TimeGrid({ anchor, mode, items, info, logs, today, showFertile, 
           {/* Hour labels stay on the left while days scroll sideways */}
           <View style={{ width: AXIS_W }}>
             <View style={{ height: HEADER_H }} />
-            <View style={{ height: allDayH, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: t.border }}>
+            <View style={{ height: allDayH, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: line }}>
               <Text style={{ color: t.muted, fontSize: 9, textAlign: 'center' }}>all-day</Text>
             </View>
             <ScrollView ref={axisScroll} scrollEnabled={false} showsVerticalScrollIndicator={false} style={{ height: gridH }}>
@@ -193,7 +217,7 @@ export function TimeGrid({ anchor, mode, items, info, logs, today, showFertile, 
           >
             <View>
               {/* Day headers */}
-              <View style={{ flexDirection: 'row', height: HEADER_H, borderBottomWidth: 1, borderBottomColor: t.border }}>
+              <View style={{ flexDirection: 'row', height: HEADER_H, borderBottomWidth: 1, borderBottomColor: line }}>
                 {days.map((d) => {
                   const di = info(d);
                   const isToday = d === today;
@@ -211,9 +235,9 @@ export function TimeGrid({ anchor, mode, items, info, logs, today, showFertile, 
               </View>
 
               {/* All-day row */}
-              <View style={{ flexDirection: 'row', height: allDayH, borderBottomWidth: 1, borderBottomColor: t.border }}>
+              <View style={{ flexDirection: 'row', height: allDayH, borderBottomWidth: 1, borderBottomColor: line }}>
                 {days.map((d) => (
-                  <View key={d} style={{ width: colW, padding: 3, gap: 2, borderLeftWidth: 1, borderLeftColor: t.border }}>
+                  <View key={d} style={{ width: colW, padding: 3, gap: 2, borderLeftWidth: 1, borderLeftColor: line }}>
                     {allDay(d)
                       .slice(0, 3)
                       .map((a) => (
@@ -230,22 +254,28 @@ export function TimeGrid({ anchor, mode, items, info, logs, today, showFertile, 
 
               {/* Hours */}
               <ScrollView ref={vScroll} style={{ height: gridH }} onScroll={onVScroll} scrollEventThrottle={32} showsVerticalScrollIndicator={false}>
-                <View style={{ flexDirection: 'row', paddingBottom: 40 }}>{days.map(column)}</View>
+                <View style={{ flexDirection: 'row', paddingBottom: 40 }}>
+                  {/* Hour lines, drawn once across all days (cheaper than per column, so zooming stays smooth) */}
+                  {Array.from({ length: 24 }, (_, h) => (
+                    <View key={h} pointerEvents="none" style={{ position: 'absolute', top: h * HH, left: 0, right: 0, borderTopWidth: 1, borderTopColor: line }} />
+                  ))}
+                  {days.map(column)}
+                </View>
               </ScrollView>
             </View>
           </ScrollView>
 
           {/* Markers for plans outside the visible hours */}
-          {above.length ? (
-            <Pressable onPress={() => jump(Math.min(...above.map(top)))} style={[marker(t.text), { top: HEADER_H + allDayH + 6 }]} accessibilityLabel="Show earlier plans">
+          {marks.above ? (
+            <Pressable onPress={() => jump(marks.aboveY)} style={[marker(t.text), { top: HEADER_H + allDayH + 6 }]} accessibilityLabel="Show earlier plans">
               <Ionicons name="arrow-up" size={13} color={t.bg} />
-              <Text style={{ color: t.bg, fontSize: 12, fontWeight: '700' }}>{above.length} earlier</Text>
+              <Text style={{ color: t.bg, fontSize: 12, fontWeight: '700' }}>{marks.above} earlier</Text>
             </Pressable>
           ) : null}
-          {below.length ? (
-            <Pressable onPress={() => jump(Math.min(...below.map(top)))} style={[marker(t.text), { bottom: 10 }]} accessibilityLabel="Show later plans">
+          {marks.below ? (
+            <Pressable onPress={() => jump(marks.belowY)} style={[marker(t.text), { bottom: 10 }]} accessibilityLabel="Show later plans">
               <Ionicons name="arrow-down" size={13} color={t.bg} />
-              <Text style={{ color: t.bg, fontSize: 12, fontWeight: '700' }}>{below.length} later</Text>
+              <Text style={{ color: t.bg, fontSize: 12, fontWeight: '700' }}>{marks.below} later</Text>
             </Pressable>
           ) : null}
         </View>

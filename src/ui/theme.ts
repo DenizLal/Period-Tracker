@@ -1,15 +1,13 @@
 import { createContext, useContext } from 'react';
-import { useColorScheme } from 'react-native';
 import type { Phase } from '../lib/cycle';
 import { useStore } from '../state/store';
-import { THEMES, Theme, ThemeId, classicDark, classicLight } from './themeData';
+import { DEFAULT_THEME, THEMES, Theme, ThemeId } from './themeData';
 
 export { THEMES, THEME_DESCRIPTIONS } from './themeData';
 export type { Theme, ThemeId } from './themeData';
 
-export function resolveTheme(id: ThemeId | undefined, scheme: 'light' | 'dark' | null | undefined): Theme {
-  if (!id || id === 'classic') return scheme === 'dark' ? classicDark : classicLight;
-  return THEMES.find((t) => t.id === id) ?? classicLight;
+export function resolveTheme(id: ThemeId | undefined): Theme {
+  return THEMES.find((t) => t.id === id) ?? DEFAULT_THEME;
 }
 
 /** True inside a card, so text uses the card's colours (matters for cream cards on plum). */
@@ -17,9 +15,8 @@ export const CardSurfaceContext = createContext(false);
 
 export function useTheme(): Theme {
   const id = useStore((s) => s.settings.theme);
-  const scheme = useColorScheme();
   const onCard = useContext(CardSurfaceContext);
-  const t = resolveTheme(id, scheme);
+  const t = resolveTheme(id);
   return onCard && t.cardSurface ? t.cardSurface : t;
 }
 
@@ -32,7 +29,7 @@ export function useCardTheme(): Theme {
 /** The screen-level theme, even inside a card. */
 export function useScreenTheme(): Theme {
   const id = useStore((s) => s.settings.theme);
-  return resolveTheme(id, useColorScheme());
+  return resolveTheme(id);
 }
 
 export const PHASE_LABEL: Record<Phase, string> = {

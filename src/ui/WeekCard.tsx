@@ -7,6 +7,7 @@ import { ISODate, addDays, formatDay, fromISO } from '../lib/dates';
 import { AgendaItem, eventTimeLabel } from '../state/useAgenda';
 import { Card, Divider, IconName } from './components';
 import { HelpButton, useHelp } from './Help';
+import { Pager } from './Pager';
 import { useCardTheme } from './theme';
 
 type Line = { key: string; icon: IconName; color: string; title: string; sub: string; faded?: boolean; onPress?: () => void };
@@ -42,8 +43,17 @@ export function WeekCard({
   const t = useCardTheme();
   const help = useHelp();
   const [sel, setSel] = useState<ISODate | null>(null);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  // Swipe sideways week by week; 0 = the 7 days from `start`.
+  const [shift, setShift] = useState(0);
+  const daysOf = (o: number) => Array.from({ length: 7 }, (_, i) => addDays(start, 7 * (shift + o) + i));
+  const days = daysOf(0);
   const picked = sel && days.includes(sel) ? sel : null;
+  const title =
+    shift === 0
+      ? start === today
+        ? 'Next 7 days'
+        : `7 days from ${formatDay(start, { day: 'numeric', month: 'short' })}`
+      : `${formatDay(days[0], { day: 'numeric', month: 'short' })} – ${formatDay(days[6], { day: 'numeric', month: 'short' })}`;
 
   const iconsFor = (d: ISODate) => {
     const out: { icon: IconName; color: string; faded?: boolean }[] = [];
@@ -95,49 +105,63 @@ export function WeekCard({
   return (
     <Card tint={t.phase.fertile}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text style={{ flex: 1, color: t.text, fontSize: 17, fontWeight: '800' }}>{start === today ? 'Next 7 days' : `7 days from ${formatDay(start, { day: 'numeric', month: 'short' })}`}</Text>
+        <Text style={{ flex: 1, color: t.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1}>
+          {title}
+        </Text>
+        {shift !== 0 ? (
+          <Pressable onPress={() => setShift(0)} hitSlop={8} accessibilityRole="button" style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: t.cardAlt }}>
+            <Text style={{ color: t.accent, fontWeight: '700', fontSize: 13 }}>{start === today ? 'This week' : 'Back'}</Text>
+          </Pressable>
+        ) : null}
         <HelpButton {...help.week} />
       </View>
 
-      <View style={{ flexDirection: 'row' }}>
-        {days.map((d) => {
-          const icons = iconsFor(d);
-          const isToday = d === today;
-          const on = d === picked;
+      <Pager
+        onChange={(dir) => setShift((x) => x + dir)}
+        render={(o) => {
+          const ds = daysOf(o);
           return (
-            <Pressable
-              key={d}
-              onPress={() => setSel(on ? null : d)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={`${formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' })}, show plans`}
-              style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4, borderRadius: 14, backgroundColor: on ? t.cardAlt : 'transparent', opacity: pressed ? 0.7 : 1 })}
-            >
-              <Text style={{ color: isToday || on ? t.accent : t.muted, fontSize: 11, fontWeight: '700' }}>{formatDay(d, { weekday: 'short' }).slice(0, 2)}</Text>
-              <View
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 17,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: isToday ? t.todayBg : 'transparent',
-                  borderWidth: on ? 2 : 0,
-                  borderColor: t.accent,
-                }}
-              >
-                <Text style={{ color: isToday ? t.todayText : t.text, fontSize: 16, fontWeight: isToday || on ? '800' : '600' }}>{fromISO(d).getDate()}</Text>
-              </View>
-              <View style={{ gap: 2, alignItems: 'center', minHeight: 14 }}>
-                {icons.map((ic) => (
-                  <Ionicons key={ic.icon} name={ic.icon} size={13} color={ic.color} style={{ opacity: ic.faded ? 0.55 : 1 }} />
-                ))}
-              </View>
-            </Pressable>
+            <View style={{ flexDirection: 'row' }}>
+              {ds.map((d) => {
+                const icons = iconsFor(d);
+                const isToday = d === today;
+                const on = d === picked;
+                return (
+                  <Pressable
+                    key={d}
+                    onPress={() => setSel(on ? null : d)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' })}, show plans`}
+                    style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4, borderRadius: 14, backgroundColor: on ? t.cardAlt : 'transparent', opacity: pressed ? 0.7 : 1 })}
+                  >
+                    <Text style={{ color: isToday || on ? t.accent : t.muted, fontSize: 11, fontWeight: '700' }}>{formatDay(d, { weekday: 'short' }).slice(0, 2)}</Text>
+                    <View
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 17,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: isToday ? t.todayBg : 'transparent',
+                        borderWidth: on ? 2 : 0,
+                        borderColor: t.accent,
+                      }}
+                    >
+                      <Text style={{ color: isToday ? t.todayText : t.text, fontSize: 16, fontWeight: isToday || on ? '800' : '600' }}>{fromISO(d).getDate()}</Text>
+                    </View>
+                    <View style={{ gap: 2, alignItems: 'center', minHeight: 14 }}>
+                      {icons.map((ic) => (
+                        <Ionicons key={ic.icon} name={ic.icon} size={13} color={ic.color} style={{ opacity: ic.faded ? 0.55 : 1 }} />
+                      ))}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
           );
-        })}
-      </View>
-
+        }}
+      />
       {picked ? (
         <View style={{ gap: 10 }}>
           <Divider />
@@ -169,7 +193,7 @@ export function WeekCard({
           ))}
         </View>
       ) : (
-        <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>Tap a day to see its plans.</Text>
+        <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>Tap a day to see its plans · swipe for other weeks</Text>
       )}
     </Card>
   );

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import React, { useState } from 'react';
-import { Platform, Pressable, Text, View, useColorScheme } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { getDateOrder } from '../lib/dates';
 import { IconButton, tap } from './components';
 import { radius, useTheme } from './theme';
@@ -43,7 +43,6 @@ export function TimeField({
   defaultValue?: string;
 }) {
   const t = useTheme();
-  const scheme = useColorScheme();
   const [open, setOpen] = useState(false);
   const is24 = getDateOrder() !== 'mdy';
   const current = value ?? defaultValue ?? '12:00';
@@ -77,7 +76,7 @@ export function TimeField({
             display="spinner"
             minuteInterval={5}
             locale={is24 ? 'en-GB' : 'en-US'}
-            themeVariant={scheme === 'dark' ? 'dark' : 'light'}
+            themeVariant={t.dark ? 'dark' : 'light'}
             textColor={t.text}
             onValueChange={(_, d) => onChange(toHHMM(d))}
           />

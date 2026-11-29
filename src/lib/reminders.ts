@@ -2,10 +2,10 @@
  * Reminders for pills, supplements and anything else: once, every day, or on
  * chosen weekdays, at one or more times. "Done" is kept per date and time.
  */
-import { ISODate, addDays, formatDay, fromISO } from './dates';
+import { ISODate, addDays, diffDays, formatDay, fromISO } from './dates';
 
 export type ReminderKind = 'pill' | 'supplement' | 'other';
-export type Repeat = 'once' | 'daily' | 'weekdays';
+export type Repeat = 'once' | 'daily' | 'weekdays' | 'interval';
 
 export type Reminder = {
   id: string;
@@ -18,6 +18,8 @@ export type Reminder = {
   start: ISODate;
   /** Days of the week for "weekdays": 0 = Sunday … 6 = Saturday */
   weekdays?: number[];
+  /** For "interval": every n days counted from the start (2 = every other day) */
+  every?: number;
   /** e.g. "1 capsule" */
   note?: string;
   /** Send a phone notification */
@@ -39,6 +41,7 @@ export function occursOn(r: Reminder, date: ISODate): boolean {
   if (date < r.start) return false;
   if (r.repeat === 'once') return date === r.start;
   if (r.repeat === 'daily') return true;
+  if (r.repeat === 'interval') return diffDays(r.start, date) % Math.max(1, r.every ?? 2) === 0;
   return (r.weekdays ?? []).includes(fromISO(date).getDay());
 }
 
@@ -62,6 +65,7 @@ export function scheduleLabel(r: Reminder, fmtTime: (t: string) => string = (t) 
   const times = r.times.map(fmtTime).join(', ');
   if (r.repeat === 'once') return `Once · ${formatDay(r.start, { weekday: 'short', day: 'numeric', month: 'short' })} · ${times}`;
   if (r.repeat === 'daily') return `Every day · ${times}`;
+  if (r.repeat === 'interval') return `${(r.every ?? 2) === 2 ? 'Every other day' : `Every ${r.every} days`} · ${times}`;
   const days = WEEK_ORDER.filter((d) => r.weekdays?.includes(d));
   const dayText = days.length === 7 ? 'Every day' : days.length === 0 ? 'No days chosen' : days.map((d) => WEEKDAY_SHORT[d]).join(', ');
   return `${dayText} · ${times}`;

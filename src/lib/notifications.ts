@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 import type { Prediction } from './cycle';
 import { ISODate, addDays, formatRange, fromISO, today } from './dates';
 import type { Settings, Workout } from '../state/store';
-import type { Reminder } from './reminders';
+import { Reminder, occursOn } from './reminders';
 import { workoutTitle } from './workoutTypes';
 
 export const notificationsSupported = Platform.OS === 'ios' || Platform.OS === 'android';
@@ -75,6 +75,17 @@ export async function rescheduleAll(plan: Plan): Promise<void> {
       if (r.repeat === 'once') once(title, body, at(r.start, time));
       // Expo counts weekdays from 1 = Sunday; JavaScript from 0 = Sunday.
       else if (r.repeat === 'weekdays') for (const d of r.weekdays ?? []) weekly(title, body, d + 1, time);
+      // "Every other day" has no repeating trigger: schedule the next few weeks one by one
+      // (they are renewed every time the app opens).
+      else if (r.repeat === 'interval') {
+        for (let i = 0, n = 0; i < 31 && n < 12; i++) {
+          const d = addDays(today(), i);
+          if (occursOn(r, d)) {
+            once(title, body, at(d, time));
+            n++;
+          }
+        }
+      }
       else daily(title, body, time);
     }
   }

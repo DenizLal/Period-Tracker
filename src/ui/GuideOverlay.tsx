@@ -69,7 +69,7 @@ export const GUIDE_STEPS: Step[] = [
   },
   {
     title: 'Make it yours',
-    body: 'Tap the gear on the Today screen for Settings: pick one of 7 looks for the app, choose which tabs you see, create categories with your own colors, set reminders and your calorie plan.',
+    body: 'Tap the gear on the Today screen for Settings: pick one of 5 looks for the app, choose which tabs you see, create categories with your own colors, set reminders and your calorie plan.',
     route: '/',
   },
   {
