@@ -1,26 +1,24 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { dayInfo } from '../lib/cycle';
-import { addDays } from '../lib/dates';
+import { addDays, setDateOrder } from '../lib/dates';
 import { rescheduleAll } from '../lib/notifications';
 import { useStore } from '../state/store';
 import { useCycle } from '../state/useCycle';
 import { Button } from '../ui/components';
 import { useTheme } from '../ui/theme';
 
+/** True once saved data has been loaded from the phone. */
 function useHydrated() {
-  const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());
-  useEffect(() => {
-    const unsub = useStore.persist.onFinishHydration(() => setHydrated(true));
-    setHydrated(useStore.persist.hasHydrated());
-    return unsub;
-  }, []);
-  return hydrated;
+  return useSyncExternalStore(
+    (onChange) => useStore.persist.onFinishHydration(onChange),
+    () => useStore.persist.hasHydrated(),
+  );
 }
 
 /** Keeps scheduled reminders in sync with settings, predictions and plans. */
@@ -49,12 +47,21 @@ function LockGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!enabled || Platform.OS === 'web') return;
-    if (!unlocked) unlock();
+    let cancelled = false;
+    // Ask for Face ID as soon as the lock screen shows.
+    if (!unlocked) {
+      LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock AllTrack' }).then((res) => {
+        if (!cancelled && res.success) setUnlocked(true);
+      });
+    }
+    // Lock again whenever the app goes to the background.
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'background') setUnlocked(false);
     });
-    return () => sub.remove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      cancelled = true;
+      sub.remove();
+    };
   }, [enabled, unlocked]);
 
   if (unlocked || !enabled) return <>{children}</>;
@@ -70,6 +77,8 @@ function LockGate({ children }: { children: React.ReactNode }) {
 export default function RootLayout() {
   const hydrated = useHydrated();
   const t = useTheme();
+  // Apply the chosen date format before anything renders.
+  setDateOrder(useStore((s) => s.settings.dateOrder));
   if (!hydrated) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

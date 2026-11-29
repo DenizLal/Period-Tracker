@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { addDays, formatDay, startOfWeek } from '../../lib/dates';
-import { suggestWorkout, tipsFor } from '../../lib/tips';
+import { addDays, diffDays, formatDay, startOfWeek } from '../../lib/dates';
+import { GOAL_LABEL, suggestWorkout, tipsFor } from '../../lib/tips';
 import { useCycle } from '../../state/useCycle';
 import { Workout, useStore } from '../../state/store';
 import { Body, Button, Card, Divider, Empty, Header, Row, Screen, SectionLabel, Stat, TipCard } from '../../ui/components';
@@ -19,13 +19,12 @@ export const WORKOUT_ICON: Record<Workout['type'], React.ComponentProps<typeof I
   other: 'fitness-outline',
 };
 
-const GOAL_LABEL = { loseFat: 'Goal: lose fat & get fitter', buildMuscle: 'Goal: build muscle', endurance: 'Goal: endurance', general: 'Goal: general fitness' };
 
 export default function WorkoutScreen() {
   const t = useTheme();
   const { today, todayInfo } = useCycle();
   const workouts = useStore((s) => s.workouts);
-  const goal = useStore((s) => s.settings.goal);
+  const goals = useStore((s) => s.settings.goals);
   const log = useStore((s) => s.logs[today]);
   const update = useStore((s) => s.updateWorkout);
   const remove = useStore((s) => s.removeWorkout);
@@ -35,11 +34,11 @@ export default function WorkoutScreen() {
   const minutes = thisWeek.reduce((a, w) => a + w.minutes, 0);
   const planned = workouts.filter((w) => !w.done && w.date >= today).sort((a, b) => a.date.localeCompare(b.date));
   const history = workouts.filter((w) => w.done).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
-  const s = suggestWorkout({ pain: log?.pain, energy: log?.energy, phase: todayInfo.phase, goal, workoutsThisWeek: thisWeek.length });
+  const s = suggestWorkout({ pain: log?.pain, energy: log?.energy, phase: todayInfo.phase, goals, workoutsThisWeek: thisWeek.length, dayIndex: diffDays('2026-01-01', today) });
 
   return (
     <Screen>
-      <Header subtitle={GOAL_LABEL[goal]} title="Workout" />
+      <Header subtitle={goals.length === 1 ? `Goal: ${GOAL_LABEL[goals[0]]}` : `${goals.length} goals`} title="Workout" />
 
       <Card>
         <Row icon="sparkles" iconColor={t.success} title={`Today: ${s.title}`} subtitle={s.detail} />

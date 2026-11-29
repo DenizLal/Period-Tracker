@@ -98,7 +98,7 @@ export default function CalendarScreen() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 }}>
               {Array.from({ length: 12 }, (_, i) => `${month.slice(0, 4)}-${String(i + 1).padStart(2, '0')}-01`).map((m) => (
                 <Pressable key={m} style={{ width: '31%' }} onPress={() => { setMonth(m); setView('month'); }}>
-                  <Text style={{ color: m.slice(0, 7) === today.slice(0, 7) ? t.accent : t.text, fontWeight: '700', marginBottom: 4 }}>{fromISO(m).toLocaleDateString('en-GB', { month: 'short' })}</Text>
+                  <Text style={{ color: m.slice(0, 7) === today.slice(0, 7) ? t.accent : t.text, fontWeight: '700', marginBottom: 4 }}>{formatDay(m, { month: 'short' })}</Text>
                   <MonthGrid month={m} info={info} today={today} size={16} />
                 </Pressable>
               ))}
@@ -125,7 +125,7 @@ export default function CalendarScreen() {
                   <Pressable key={d} onPress={() => { setSelected(d); setView('day'); }} style={{ flexDirection: 'row', gap: 12, paddingVertical: 8 }}>
                     <View style={{ width: 4, borderRadius: 2, backgroundColor: t.phase[di.phase], opacity: di.predicted ? 0.5 : 1 }} />
                     <View style={{ width: 44 }}>
-                      <Text style={{ color: d === today ? t.accent : t.muted, fontSize: 12, fontWeight: '700' }}>{fromISO(d).toLocaleDateString('en-GB', { weekday: 'short' })}</Text>
+                      <Text style={{ color: d === today ? t.accent : t.muted, fontSize: 12, fontWeight: '700' }}>{formatDay(d, { weekday: 'short' })}</Text>
                       <Text style={{ color: d === today ? t.accent : t.text, fontSize: 20, fontWeight: '700' }}>{fromISO(d).getDate()}</Text>
                     </View>
                     <View style={{ flex: 1, gap: 2, justifyContent: 'center' }}>

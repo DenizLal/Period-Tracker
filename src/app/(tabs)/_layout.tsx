@@ -7,18 +7,23 @@ import { useStore } from '../../state/store';
 import type { IconName } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
 
-const icon =
-  (name: IconName, focusedName: IconName) =>
-  ({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) => <Ionicons name={focused ? focusedName : name} color={color as string} size={size} />;
+function icon(name: IconName, focusedName: IconName) {
+  return function TabIcon({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) {
+    return <Ionicons name={focused ? focusedName : name} color={color as string} size={size} />;
+  };
+}
 
 export default function TabsLayout() {
   const t = useTheme();
   const onboarded = useStore((s) => s.settings.onboarded);
   const tabs = useStore((s) => s.settings.tabs);
+  // Re-render all tabs when the date format changes.
+  const dateOrder = useStore((s) => s.settings.dateOrder);
   if (!onboarded) return <Redirect href="/onboarding" />;
 
   return (
     <Tabs
+      key={dateOrder}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: t.accent,

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ISODate, addDays, diffDays, formatDay, formatRange, fromISO, monthTitle, startOfMonth, startOfWeek } from '../../lib/dates';
+import { ISODate, addDays, diffDays, formatDay, formatRange, monthTitle, startOfMonth, startOfWeek } from '../../lib/dates';
 import { suggestWorkout, tipOfTheDay } from '../../lib/tips';
 import { useAgenda } from '../../state/useAgenda';
 import { useCycle } from '../../state/useCycle';
@@ -35,7 +35,7 @@ export default function Today() {
     [agenda.items, cycle, today],
   );
 
-  const suggestion = suggestWorkout({ pain: log?.pain, energy: log?.energy, phase, goal: settings.goal, workoutsThisWeek: weekWorkouts.length });
+  const suggestion = suggestWorkout({ pain: log?.pain, energy: log?.energy, phase, goals: settings.goals, workoutsThisWeek: weekWorkouts.length, dayIndex: diffDays('2026-01-01', today) });
   const tip = tipOfTheDay(phase, diffDays('2026-01-01', today), settings.mode === 'postPill');
   const hormonal = settings.mode === 'hormonal';
 
@@ -59,7 +59,7 @@ export default function Today() {
   return (
     <Screen>
       <Header
-        subtitle={fromISO(today).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+        subtitle={formatDay(today, { weekday: 'long', day: 'numeric', month: 'long' })}
         title="Today"
         right={<IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />}
       />
@@ -127,7 +127,7 @@ export default function Today() {
       </Card>
 
       {/* ---------- Agenda ---------- */}
-      <SectionLabel right={<Text onPress={() => router.push(`/new-event?date=${today}`)} style={{ color: t.accent, fontWeight: '700' }}>+ Add</Text>}>Today's plan</SectionLabel>
+      <SectionLabel right={<Text onPress={() => router.push(`/new-event?date=${today}`)} style={{ color: t.accent, fontWeight: '700' }}>+ Add</Text>}>{"Today's plan"}</SectionLabel>
       <Card>
         {todayItems.length === 0 ? <Body muted>Nothing planned. Enjoy a calm day.</Body> : null}
         {todayItems.map((i) =>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { DayInfo } from '../lib/cycle';
-import { ISODate, addDays, fromISO, monthGrid, startOfWeek } from '../lib/dates';
+import { ISODate, addDays, formatDay, fromISO, monthGrid, startOfWeek } from '../lib/dates';
 import { useTheme } from './theme';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -129,7 +129,7 @@ export function WeekStrip({ anchor, info, today, selected, dotsFor, onSelect }: 
       {days.map((d) => (
         <View key={d} style={{ flex: 1, alignItems: 'center' }}>
           <Text style={{ color: d === today ? t.accent : t.muted, fontSize: 11, fontWeight: '700', marginBottom: 2 }}>
-            {fromISO(d).toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}
+            {formatDay(d, { weekday: 'short' }).slice(0, 2)}
           </Text>
           <DayCell date={d} info={info(d)} isToday={d === today} selected={d === selected} dots={dotsFor?.(d)} onPress={() => onSelect?.(d)} />
         </View>

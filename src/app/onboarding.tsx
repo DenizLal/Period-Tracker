@@ -1,15 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CycleMode } from '../lib/cycle';
-import { ISODate, addDays, formatDay, today } from '../lib/dates';
+import { ISODate, addDays, today } from '../lib/dates';
 import { requestPermission } from '../lib/notifications';
 import type { Goal } from '../lib/tips';
 import { TabKey, useStore } from '../state/store';
 import { Body, Button, Card, Chip, ChipRow, Row } from '../ui/components';
-import { Field, isValidDate } from '../ui/Modal';
+import { DateField } from '../ui/DateField';
 import { GOALS, MODES } from '../ui/options';
 import { useTheme } from '../ui/theme';
 
@@ -18,14 +18,14 @@ const STEPS = 4;
 export default function Onboarding() {
   const t = useTheme();
   const t0 = today();
+  const onboarded = useStore((s) => s.settings.onboarded);
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState<CycleMode>('natural');
   const [lastPill, setLastPill] = useState<ISODate | undefined>();
   const [lastPeriod, setLastPeriod] = useState<ISODate | undefined>();
   const [periodDays, setPeriodDays] = useState(5);
   const [tabs, setTabs] = useState<Record<TabKey, boolean>>({ calendar: true, health: true, workout: true, food: true });
-  const [goal, setGoal] = useState<Goal>('loseFat');
-  const [typed, setTyped] = useState('');
+  const [goals, setGoals] = useState<Goal[]>([]);
 
   const finish = async (sample = false) => {
     const st = useStore.getState();
@@ -44,7 +44,7 @@ export default function Onboarding() {
       mode,
       lastPillDate: mode === 'postPill' ? lastPill : undefined,
       tabs,
-      goal,
+      goals: goals.length ? goals : ['general'],
       modules: { ...st.settings.modules, pillReminder: mode === 'hormonal' },
     });
     await requestPermission().catch(() => false);
@@ -88,23 +88,7 @@ export default function Onboarding() {
       {mode === 'postPill' ? (
         <Card>
           <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>When did you take your last pill?</Text>
-          {dateChips(lastPill, setLastPill, [
-            [3, 'This week'],
-            [14, '2 weeks ago'],
-            [30, 'A month ago'],
-            [60, '2 months ago'],
-          ])}
-          <Field
-            label="Or type the date (YYYY-MM-DD)"
-            value={typed}
-            onChangeText={(v) => {
-              setTyped(v);
-              if (isValidDate(v)) setLastPill(v);
-            }}
-            autoCapitalize="none"
-            placeholder="2026-11-01"
-          />
-          {lastPill ? <Body muted>Last pill: {formatDay(lastPill, { day: 'numeric', month: 'long', year: 'numeric' })}</Body> : null}
+          <DateField value={lastPill} onChange={setLastPill} max={t0} min={addDays(t0, -365)} placeholder="Tap to choose on the calendar" startOpen={!lastPill} />
         </Card>
       ) : null}
     </View>,
@@ -122,7 +106,7 @@ export default function Onboarding() {
           [14, '2 weeks ago'],
           [21, '3 weeks ago'],
         ])}
-        <Field label="Or type the date (YYYY-MM-DD)" autoCapitalize="none" placeholder="2026-11-10" onChangeText={(v) => isValidDate(v) && setLastPeriod(v)} />
+        <DateField label="Or choose on the calendar" value={lastPeriod} onChange={setLastPeriod} max={t0} min={addDays(t0, -180)} />
         {mode === 'postPill' ? <Chip label="No period since stopping the pill" selected={lastPeriod === undefined} onPress={() => setLastPeriod(undefined)} /> : null}
       </Card>
       {lastPeriod ? (
@@ -155,16 +139,20 @@ export default function Onboarding() {
       </Card>
       {tabs.workout ? (
         <Card>
-          <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>Your fitness goal</Text>
+          <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>Your fitness goals</Text>
+          <Body muted>Pick as many as you like.</Body>
           <ChipRow>
             {GOALS.map((g) => (
-              <Chip key={g.v} label={g.label} selected={goal === g.v} onPress={() => setGoal(g.v)} />
+              <Chip key={g.v} label={g.label} selected={goals.includes(g.v)} onPress={() => setGoals(goals.includes(g.v) ? goals.filter((x) => x !== g.v) : [...goals, g.v])} />
             ))}
           </ChipRow>
         </Card>
       ) : null}
     </View>,
   ];
+
+  // Already set up (e.g. opened via an old link): go straight to the app.
+  if (onboarded && step === 0) return <Redirect href="/" />;
 
   const canNext = step !== 1 || mode !== 'postPill' || !!lastPill;
 

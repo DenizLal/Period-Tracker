@@ -6,9 +6,11 @@ import { deviceCalendarSupported, requestAccess } from '../lib/deviceCalendar';
 import { requestPermission } from '../lib/notifications';
 import { TabKey, useStore } from '../state/store';
 import { Body, Button, Card, Chip, ChipRow, Divider, IconName, Row, SectionLabel } from '../ui/components';
-import { Field, ModalScreen, isValidDate, isValidTime } from '../ui/Modal';
-import { GOALS, MODES } from '../ui/options';
+import { Field, ModalScreen, isValidTime } from '../ui/Modal';
+import { GOALS, MODES, toggleGoal } from '../ui/options';
+import { DateField } from '../ui/DateField';
 import { useTheme } from '../ui/theme';
+import { addDays, formatNumeric, today } from '../lib/dates';
 
 /** Alert-based confirm on phones; runs directly on web, where Alert has no buttons. */
 function confirm(title: string, message: string, label: string, action: () => void) {
@@ -48,7 +50,7 @@ export default function Settings() {
     <ModalScreen title="Settings">
       <SectionLabel>Bottom bar</SectionLabel>
       <Card>
-        <Body muted>Choose which sections appear on the bar. "Today" is always there.</Body>
+        <Body muted>{'Choose which sections appear on the bar. "Today" is always there.'}</Body>
         {TAB_ROWS.map((r) => (
           <Toggle key={r.key} icon={r.icon} title={r.title} value={s.tabs[r.key]} onChange={(v) => setTab(r.key, v)} />
         ))}
@@ -66,17 +68,7 @@ export default function Settings() {
           </Pressable>
         ))}
         {s.mode === 'postPill' ? (
-          <Field
-            label="Date of your last pill (YYYY-MM-DD)"
-            defaultValue={s.lastPillDate}
-            placeholder="2026-11-01"
-            autoCapitalize="none"
-            onEndEditing={(e) => {
-              const v = e.nativeEvent.text.trim();
-              if (isValidDate(v)) updateSettings({ lastPillDate: v });
-              else if (v) Alert.alert('Please use the format YYYY-MM-DD.');
-            }}
-          />
+          <DateField label="Date of your last pill" value={s.lastPillDate} onChange={(d) => updateSettings({ lastPillDate: d })} max={today()} min={addDays(today(), -365)} />
         ) : null}
         <Field
           label="Birth year (optional, for an age-specific regularity check)"
@@ -182,13 +174,23 @@ export default function Settings() {
         />
       </Card>
 
-      <SectionLabel>Workout goal</SectionLabel>
+      <SectionLabel>Fitness goals</SectionLabel>
       <Card>
+        <Body muted>Pick as many as you like. Workout suggestions take turns between them.</Body>
         <ChipRow>
           {GOALS.map((g) => (
-            <Chip key={g.v} label={g.label} selected={s.goal === g.v} onPress={() => updateSettings({ goal: g.v })} />
+            <Chip key={g.v} label={g.label} selected={s.goals.includes(g.v)} onPress={() => updateSettings({ goals: toggleGoal(s.goals, g.v) })} />
           ))}
         </ChipRow>
+      </Card>
+
+      <SectionLabel>Date format</SectionLabel>
+      <Card>
+        <ChipRow>
+          <Chip label={`DD.MM.YYYY (${'06.11.2026'})`} selected={s.dateOrder === 'dmy'} onPress={() => updateSettings({ dateOrder: 'dmy' })} />
+          <Chip label={`MM/DD/YYYY (${'11/06/2026'})`} selected={s.dateOrder === 'mdy'} onPress={() => updateSettings({ dateOrder: 'mdy' })} />
+        </ChipRow>
+        <Body muted>{`Set automatically from your phone's region. Today is ${formatNumeric(today())}.`}</Body>
       </Card>
 
       <SectionLabel>Privacy</SectionLabel>

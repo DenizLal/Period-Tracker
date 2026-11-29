@@ -190,16 +190,76 @@ export const EVIDENCE_LABEL: Record<Evidence, string> = {
 
 // ---------- workout suggestion ----------
 
-export type Goal = 'loseFat' | 'buildMuscle' | 'endurance' | 'general';
+export type Goal =
+  | 'loseFat'
+  | 'getFitter'
+  | 'buildMuscle'
+  | 'getStronger'
+  | 'tone'
+  | 'endurance'
+  | 'race'
+  | 'flexibility'
+  | 'posture'
+  | 'stress'
+  | 'energy'
+  | 'general';
+
+export const GOAL_LABEL: Record<Goal, string> = {
+  loseFat: 'Lose fat',
+  getFitter: 'Get fitter',
+  buildMuscle: 'Build muscle',
+  getStronger: 'Get stronger',
+  tone: 'Tone up',
+  endurance: 'More endurance',
+  race: 'Train for a race',
+  flexibility: 'Flexibility & mobility',
+  posture: 'Better posture & less back pain',
+  stress: 'Less stress, better mood',
+  energy: 'More energy',
+  general: 'Stay healthy & active',
+};
 
 export type Suggestion = { title: string; detail: string; intensity: 'rest' | 'easy' | 'moderate' | 'hard' };
 
+const HARD: Record<Goal, Suggestion> = {
+  loseFat: { title: 'Intervals + strength', detail: '30–40 min: full-body strength circuit or interval cardio.', intensity: 'hard' },
+  getFitter: { title: 'Full-body circuit', detail: '30–40 min mixing strength moves and short cardio bursts.', intensity: 'hard' },
+  buildMuscle: { title: 'Heavy strength day', detail: 'Compound lifts, 3–5 sets of 6–12 reps. Push close to failure if it feels good.', intensity: 'hard' },
+  getStronger: { title: 'Heavy lifting day', detail: 'Squat, deadlift or press: 3–5 sets of 3–6 heavy reps with long rests.', intensity: 'hard' },
+  tone: { title: 'Strength circuit', detail: '35–45 min full-body strength with moderate weights and 10–15 reps.', intensity: 'hard' },
+  endurance: { title: 'Quality cardio session', detail: 'Tempo run, bike or swim intervals.', intensity: 'hard' },
+  race: { title: 'Key session', detail: 'Intervals or a tempo effort at race pace. Warm up well.', intensity: 'hard' },
+  flexibility: { title: 'Power yoga', detail: '45 min dynamic yoga flow, holding deeper stretches at the end.', intensity: 'hard' },
+  posture: { title: 'Back & core strength', detail: 'Rows, deadlifts, planks and glute bridges: 3 sets each.', intensity: 'hard' },
+  stress: { title: 'Sweat it out', detail: '30 min of cardio you enjoy: dance, run, spin or a swim.', intensity: 'hard' },
+  energy: { title: 'Energising intervals', detail: '20–25 min short intervals. Short, sharp and done.', intensity: 'hard' },
+  general: { title: 'Your favourite hard workout', detail: 'Energy is high: a good day for intensity.', intensity: 'hard' },
+};
+
+const MODERATE: Record<Goal, Suggestion> = {
+  loseFat: { title: 'Strength + steady cardio', detail: '30 min strength, then 15–20 min steady cardio.', intensity: 'moderate' },
+  getFitter: { title: 'Mixed workout', detail: '20 min cardio plus 20 min strength or a fitness class.', intensity: 'moderate' },
+  buildMuscle: { title: 'Strength session', detail: 'Your regular program at a comfortable effort.', intensity: 'moderate' },
+  getStronger: { title: 'Technique strength day', detail: 'Main lifts at a lighter weight, focusing on form.', intensity: 'moderate' },
+  tone: { title: 'Pilates or body-weight session', detail: '30–40 min of core, glutes and arms.', intensity: 'moderate' },
+  endurance: { title: 'Steady cardio', detail: '30–45 min at a conversational pace.', intensity: 'moderate' },
+  race: { title: 'Easy base run', detail: '30–50 min at an easy, talkable pace. Most training should feel like this.', intensity: 'moderate' },
+  flexibility: { title: 'Yoga flow', detail: '30–45 min yoga or a mobility routine.', intensity: 'moderate' },
+  posture: { title: 'Mobility + core', detail: '20 min mobility for hips and upper back, then 15 min core work.', intensity: 'moderate' },
+  stress: { title: 'Walk or yoga', detail: '30–45 min outdoor walk or a calming yoga session.', intensity: 'moderate' },
+  energy: { title: 'Brisk walk or easy swim', detail: '30 min of easy movement, ideally outside in daylight.', intensity: 'moderate' },
+  general: { title: 'Mixed workout', detail: '30 min of cardio, strength or a yoga flow.', intensity: 'moderate' },
+};
+
 /**
- * Suggests today's workout from how you feel first, then your goal. Cycle
- * phase only changes the wording, never forbids a workout (McNulty 2020).
+ * Suggests today's workout from how you feel first, then your goals. With
+ * several goals, the focus rotates day by day. Cycle phase only changes the
+ * wording, never forbids a workout (McNulty 2020).
  */
-export function suggestWorkout(args: { pain?: number; energy?: number; phase?: Phase; goal: Goal; workoutsThisWeek: number }): Suggestion {
-  const { pain = 0, energy = 3, phase, goal, workoutsThisWeek } = args;
+export function suggestWorkout(args: { pain?: number; energy?: number; phase?: Phase; goals: Goal[]; workoutsThisWeek: number; dayIndex?: number }): Suggestion {
+  const { pain = 0, energy = 3, phase, workoutsThisWeek, dayIndex = 0 } = args;
+  const goals = args.goals.length ? args.goals : (['general'] as Goal[]);
+  const goal = goals[Math.abs(dayIndex) % goals.length];
   if (pain >= 3 || energy <= 1) {
     return { title: 'Gentle movement', detail: '20–30 min walk, yoga or stretching. Light movement may ease cramps. Rest is fine too.', intensity: 'easy' };
   }
@@ -209,22 +269,8 @@ export function suggestWorkout(args: { pain?: number; energy?: number; phase?: P
   if (workoutsThisWeek >= 5) {
     return { title: 'Recovery day', detail: 'You have trained a lot this week. Stretching, mobility or an easy walk.', intensity: 'rest' };
   }
-  if (energy >= 4) {
-    const hard: Record<Goal, Suggestion> = {
-      loseFat: { title: 'Intervals + strength', detail: '30–40 min: full-body strength circuit or interval cardio.', intensity: 'hard' },
-      buildMuscle: { title: 'Heavy strength day', detail: 'Compound lifts, 3–5 sets. Push for a new personal best if it feels good.', intensity: 'hard' },
-      endurance: { title: 'Quality cardio session', detail: 'Tempo run, bike or swim intervals.', intensity: 'hard' },
-      general: { title: 'Your favourite hard workout', detail: 'Energy is high: a good day for intensity.', intensity: 'hard' },
-    };
-    return hard[goal];
-  }
-  const moderate: Record<Goal, Suggestion> = {
-    loseFat: { title: 'Strength + steady cardio', detail: '30 min strength, then 15–20 min steady cardio.', intensity: 'moderate' },
-    buildMuscle: { title: 'Strength session', detail: 'Your regular program at a comfortable effort.', intensity: 'moderate' },
-    endurance: { title: 'Steady cardio', detail: '30–45 min at a conversational pace.', intensity: 'moderate' },
-    general: { title: 'Mixed workout', detail: '30 min of cardio, strength or a yoga flow.', intensity: 'moderate' },
-  };
-  const s = moderate[goal];
+  if (energy >= 4) return HARD[goal];
+  const s = MODERATE[goal];
   if (phase === 'luteal') return { ...s, detail: s.detail + ' Drink a bit more water; your body runs slightly warmer now.' };
   return s;
 }

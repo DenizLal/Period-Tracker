@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { CycleMode } from '../lib/cycle';
-import { ISODate, addDays, today } from '../lib/dates';
+import { DateOrder, ISODate, addDays, dateOrderForRegion, today } from '../lib/dates';
+import { getLocales } from 'expo-localization';
 import type { Flow } from '../lib/periods';
 import type { Goal } from '../lib/tips';
 
@@ -60,13 +61,16 @@ export type Supplement = { id: string; name: string; time: string };
 
 export type Settings = {
   onboarded: boolean;
+  /** 06.11.2026 or 11/06/2026 */
+  dateOrder: DateOrder;
   /** True while the app shows made-up example data. */
   sampleData?: boolean;
   tabs: Record<TabKey, boolean>;
   mode: CycleMode;
   lastPillDate?: ISODate;
   birthYear?: number;
-  goal: Goal;
+  /** One or more fitness goals; workout suggestions rotate between them. */
+  goals: Goal[];
   modules: {
     fertility: boolean;
     pillReminder: boolean;
@@ -86,9 +90,10 @@ export type Settings = {
 
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
+  dateOrder: detectDateOrder(),
   tabs: { calendar: true, health: true, workout: true, food: true },
   mode: 'natural',
-  goal: 'general',
+  goals: ['general'],
   modules: { fertility: true, pillReminder: false, supplements: false, sexLog: false, lhTests: false, temperature: false },
   pillTime: '09:00',
   checkInTime: '21:00',
@@ -126,6 +131,14 @@ type Actions = {
   loadSampleData: () => void;
   resetAll: () => void;
 };
+
+function detectDateOrder(): DateOrder {
+  try {
+    return dateOrderForRegion(getLocales()[0]?.regionCode);
+  } catch {
+    return 'dmy';
+  }
+}
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -177,7 +190,24 @@ export const useStore = create<State & Actions>()(
     {
       name: 'alltrack-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 1,
+      version: 2,
+      // Fill in settings added in newer versions so existing users get sensible defaults.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<State> & { settings?: Partial<Settings> & { goal?: Goal } };
+        const old: Partial<Settings> & { goal?: Goal } = p.settings ?? {};
+        return {
+          ...current,
+          ...p,
+          settings: {
+            ...DEFAULT_SETTINGS,
+            ...old,
+            tabs: { ...DEFAULT_SETTINGS.tabs, ...old.tabs },
+            modules: { ...DEFAULT_SETTINGS.modules, ...old.modules },
+            goals: old.goals ?? (old.goal ? [old.goal] : DEFAULT_SETTINGS.goals),
+          },
+        };
+      },
+      migrate: (state) => state as State & Actions,
     },
   ),
 );

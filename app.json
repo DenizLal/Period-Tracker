@@ -39,7 +39,8 @@
           "faceIDPermission": "AllTrack uses Face ID to keep your health data private."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-localization"
     ]
   }
 }

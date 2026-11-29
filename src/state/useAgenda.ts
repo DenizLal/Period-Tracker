@@ -32,7 +32,7 @@ export function useAgenda(from: ISODate, to: ISODate) {
       return () => {
         alive = false;
       };
-    }, [sync, from, to, events.length]),
+    }, [sync, from, to]),
   );
 
   return useMemo(() => {

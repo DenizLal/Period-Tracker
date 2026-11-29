@@ -6,6 +6,7 @@ import { createEvent, defaultCalendarId } from '../lib/deviceCalendar';
 import { useCycle } from '../state/useCycle';
 import { useStore } from '../state/store';
 import { Banner, Card, Chip, ChipRow } from '../ui/components';
+import { DateField } from '../ui/DateField';
 import { Field, ModalScreen, isValidDate, isValidTime } from '../ui/Modal';
 import { useTheme } from '../ui/theme';
 
@@ -24,7 +25,7 @@ export default function NewEvent() {
 
   const save = () => {
     if (!title.trim() || !isValidDate(date) || (!allDay && !isValidTime(time))) {
-      Alert.alert('Please check the title, date (YYYY-MM-DD) and time (HH:MM).');
+      Alert.alert('Please check the title and the time (for example 18:30).');
       return;
     }
     const ev = addEvent({ title: title.trim(), date, time: allDay ? undefined : time });
@@ -42,7 +43,7 @@ export default function NewEvent() {
   return (
     <ModalScreen title="New event" onSave={title.trim() ? save : undefined} saveLabel="Add">
       <Field label="Title" placeholder="e.g. Dinner with friends" value={title} onChangeText={setTitle} autoFocus />
-      <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} autoCapitalize="none" />
+      <DateField label="Date" value={date} onChange={setDate} />
       <ChipRow>
         {quickDates.map((d, i) => (
           <Chip key={d} label={i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : formatDay(d, { weekday: 'short', day: 'numeric' })} selected={date === d} onPress={() => setDate(d)} />

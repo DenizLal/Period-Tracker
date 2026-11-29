@@ -68,7 +68,35 @@ export function range(start: ISODate, end: ISODate): ISODate[] {
   return out;
 }
 
-const locale = 'en-GB';
+/**
+ * Day-month order for displaying dates. 'dmy' = 06.11.2026 (Europe and most
+ * of the world), 'mdy' = 11/06/2026 (US). Set once from settings at startup.
+ */
+export type DateOrder = 'dmy' | 'mdy';
+let order: DateOrder = 'dmy';
+let locale = 'en-GB';
+
+export function setDateOrder(o: DateOrder) {
+  order = o;
+  locale = o === 'mdy' ? 'en-US' : 'en-GB';
+}
+
+export function getDateOrder(): DateOrder {
+  return order;
+}
+
+/** Regions that write month before day. */
+const MDY_REGIONS = new Set(['US', 'PH', 'FM', 'MH', 'PW', 'AS', 'GU', 'MP', 'PR', 'UM', 'VI']);
+
+export function dateOrderForRegion(region: string | null | undefined): DateOrder {
+  return region && MDY_REGIONS.has(region.toUpperCase()) ? 'mdy' : 'dmy';
+}
+
+/** Numeric date: 06.11.2026 or 11/06/2026. */
+export function formatNumeric(s: ISODate): string {
+  const [y, m, d] = s.split('-');
+  return order === 'mdy' ? `${m}/${d}/${y}` : `${d}.${m}.${y}`;
+}
 
 export function formatDay(s: ISODate, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
   return fromISO(s).toLocaleDateString(locale, opts);
@@ -77,6 +105,7 @@ export function formatDay(s: ISODate, opts: Intl.DateTimeFormatOptions = { day: 
 export function formatRange(start: ISODate, end: ISODate): string {
   if (start === end) return formatDay(start);
   const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  if (sameMonth && order === 'mdy') return `${formatDay(start)}–${fromISO(end).getDate()}`;
   return sameMonth
     ? `${fromISO(start).getDate()}–${formatDay(end)}`
     : `${formatDay(start)} – ${formatDay(end)}`;
