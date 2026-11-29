@@ -11,9 +11,10 @@ import { TabKey, useStore } from '../state/store';
 import { Body, Button, Card, Chip, ChipRow, Row } from '../ui/components';
 import { DateField } from '../ui/DateField';
 import { GOALS, MODES } from '../ui/options';
+import { DEFAULT_PROFILE, NutritionForm, isProfileValid } from '../ui/NutritionForm';
 import { useTheme } from '../ui/theme';
+import type { NutritionProfile } from '../lib/nutrition';
 
-const STEPS = 4;
 
 export default function Onboarding() {
   const t = useTheme();
@@ -26,12 +27,19 @@ export default function Onboarding() {
   const [periodDays, setPeriodDays] = useState(5);
   const [tabs, setTabs] = useState<Record<TabKey, boolean>>({ calendar: true, health: true, workout: true, food: true });
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [nutrition, setNutrition] = useState<NutritionProfile>(DEFAULT_PROFILE);
+  const [wantsPlan, setWantsPlan] = useState(true);
+  const guideDone = useStore((s) => s.guide.done);
+  const STEPS = tabs.food ? 5 : 4;
 
-  const finish = async (sample = false) => {
+  const startGuide = () => {
+    useStore.getState().startGuide();
+    router.replace('/');
+  };
+
+  const finish = async () => {
     const st = useStore.getState();
-    if (sample) {
-      st.loadSampleData();
-    } else if (lastPeriod) {
+    if (lastPeriod) {
       // Log the last period as medium flow so predictions can start right away.
       for (let i = 0; i < periodDays; i++) {
         const d = addDays(lastPeriod, i);
@@ -46,6 +54,8 @@ export default function Onboarding() {
       tabs,
       goals: goals.length ? goals : ['general'],
       modules: { ...st.settings.modules, pillReminder: mode === 'hormonal' },
+      nutrition: tabs.food && wantsPlan && isProfileValid(nutrition) ? nutrition : undefined,
+      birthYear: tabs.food && wantsPlan && isProfileValid(nutrition) ? new Date().getFullYear() - nutrition.age : undefined,
     });
     await requestPermission().catch(() => false);
     router.replace('/');
@@ -64,9 +74,11 @@ export default function Onboarding() {
     // 0. Welcome
     <View key="welcome" style={{ gap: 16 }}>
       <Text style={{ fontSize: 44 }}>🌸</Text>
-      <Text style={{ color: t.text, fontSize: 34, fontWeight: '800', letterSpacing: -0.5 }}>Welcome to AllTrack</Text>
+      <Text style={{ color: t.text, fontSize: 34, fontWeight: '800', letterSpacing: -0.5 }}>{guideDone ? "Let's set up your tracker" : 'Welcome to AllTrack'}</Text>
       <Body muted style={{ fontSize: 17, lineHeight: 24 }}>
-        Your cycle, calendar, reminders, workouts and food in one calm place, with tips backed by research.
+        {guideDone
+          ? 'The practice data is gone. A few quick questions and AllTrack is ready for your own data.'
+          : 'Your cycle, calendar, reminders, workouts and food in one calm place, with tips backed by research.'}
       </Body>
       <Card>
         <Row icon="flash-outline" title="Under a minute a day" subtitle="Tap, don't type. The app suggests what to log." />
@@ -149,12 +161,23 @@ export default function Onboarding() {
         </Card>
       ) : null}
     </View>,
+
+    // 4. Calorie & protein plan (only with the Food section)
+    <View key="nutrition" style={{ gap: 16 }}>
+      <Text style={{ color: t.text, fontSize: 28, fontWeight: '800' }}>Your calorie & protein plan</Text>
+      <Body muted>Like in Yazio: tell us your goal and we calculate daily targets. You can change this any time.</Body>
+      <ChipRow>
+        <Chip label="Yes, make me a plan" selected={wantsPlan} onPress={() => setWantsPlan(true)} />
+        <Chip label="Not now, just log food" selected={!wantsPlan} onPress={() => setWantsPlan(false)} />
+      </ChipRow>
+      {wantsPlan ? <NutritionForm value={nutrition} onChange={setNutrition} /> : null}
+    </View>,
   ];
 
   // Already set up (e.g. opened via an old link): go straight to the app.
   if (onboarded && step === 0) return <Redirect href="/" />;
 
-  const canNext = step !== 1 || mode !== 'postPill' || !!lastPill;
+  const canNext = (step !== 1 || mode !== 'postPill' || !!lastPill) && (step !== 4 || !wantsPlan || isProfileValid(nutrition));
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
@@ -167,17 +190,20 @@ export default function Onboarding() {
         {pages[step]}
       </ScrollView>
       <View style={{ padding: 20, gap: 10 }}>
-        <Button
-          label={step === STEPS - 1 ? 'Start using AllTrack' : step === 0 ? 'Set up my tracker' : step === 2 && !lastPeriod ? 'Skip' : 'Continue'}
-          onPress={() => (step === STEPS - 1 ? finish() : canNext && setStep(step + 1))}
-          style={{ opacity: canNext ? 1 : 0.5 }}
-        />
-        {step === 0 ? (
+        {step === 0 && !guideDone ? (
           <>
-            <Button kind="plain" label="Just look around first" onPress={() => finish(true)} />
-            <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center', marginTop: -6 }}>Shows the app with made-up example data. You can switch to your own data any time.</Text>
+            <Button label="Show me how it works (2 min)" icon="play" onPress={startGuide} />
+            <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center', marginTop: -4 }}>A short guided tour with practice data. It is deleted afterwards.</Text>
+            <Button kind="plain" label="Skip the guide and set up" onPress={() => setStep(1)} />
           </>
-        ) : null}
+        ) : (
+          <Button
+            label={step === STEPS - 1 ? 'Start using AllTrack' : step === 0 ? 'Set up my tracker' : step === 2 && !lastPeriod ? 'Skip' : 'Continue'}
+            onPress={() => (step === STEPS - 1 ? finish() : canNext && setStep(step + 1))}
+            style={{ opacity: canNext ? 1 : 0.5 }}
+          />
+        )}
+        {step === 0 && guideDone ? <Button kind="plain" label="Show me the guide again" onPress={startGuide} /> : null}
         {step > 0 ? <Button kind="plain" label="Back" onPress={() => setStep(step - 1)} /> : null}
       </View>
     </SafeAreaView>

@@ -6,18 +6,24 @@ import { addDays, diffDays, formatDay, startOfWeek } from '../../lib/dates';
 import { GOAL_LABEL, suggestWorkout, tipsFor } from '../../lib/tips';
 import { useCycle } from '../../state/useCycle';
 import { Workout, useStore } from '../../state/store';
-import { Body, Button, Card, Divider, Empty, Header, Row, Screen, SectionLabel, Stat, TipCard } from '../../ui/components';
+import { workoutIcon, workoutTitle } from '../../lib/workoutTypes';
+import { Body, Button, Card, Divider, Empty, Header, IconName, Row, Screen, SectionLabel, Stat, TipCard } from '../../ui/components';
+import { formatTime } from '../../ui/TimeField';
 import { useTheme } from '../../ui/theme';
 
-export const WORKOUT_ICON: Record<Workout['type'], React.ComponentProps<typeof Ionicons>['name']> = {
-  cardio: 'heart-outline',
-  strength: 'barbell-outline',
-  yoga: 'flower-outline',
-  stretching: 'body-outline',
-  swimming: 'water-outline',
-  walking: 'walk-outline',
-  other: 'fitness-outline',
-};
+/** "Tue 1 Dec · 18:00 · 5.2 km · 310 kcal" */
+function details(w: Workout): string {
+  return [
+    formatDay(w.date, { weekday: 'short', day: 'numeric', month: 'short' }),
+    w.time ? formatTime(w.time) : null,
+    w.intensity,
+    w.distanceKm ? `${w.distanceKm} km` : null,
+    w.kcal ? `${w.kcal} kcal` : null,
+    w.exercises?.length ? `${w.exercises.length} exercises` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 
 export default function WorkoutScreen() {
@@ -65,10 +71,11 @@ export default function WorkoutScreen() {
         {planned.map((w) => (
           <Row
             key={w.id}
-            icon={WORKOUT_ICON[w.type]}
+            icon={workoutIcon(w.type) as IconName}
             iconColor={t.success}
-            title={`${w.minutes} min ${w.type}`}
-            subtitle={`${formatDay(w.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${w.intensity}`}
+            title={workoutTitle(w)}
+            subtitle={details(w)}
+            onPress={() => router.push(`/new-workout?id=${w.id}`)}
             right={<Button kind="soft" label="Done" onPress={() => update(w.id, { done: true, date: w.date > today ? today : w.date })} />}
           />
         ))}
@@ -81,10 +88,11 @@ export default function WorkoutScreen() {
           <View key={w.id} style={{ gap: 8 }}>
             {i > 0 ? <Divider /> : null}
             <Row
-              icon={WORKOUT_ICON[w.type]}
+              icon={workoutIcon(w.type) as IconName}
               iconColor={t.accent}
-              title={`${w.minutes} min ${w.type}`}
-              subtitle={`${formatDay(w.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${w.intensity}${w.note ? ` · ${w.note}` : ''}`}
+              title={workoutTitle(w)}
+              subtitle={`${details(w)}${w.note ? ` · ${w.note}` : ''}`}
+              onPress={() => router.push(`/new-workout?id=${w.id}`)}
               right={
                 <Pressable onPress={() => remove(w.id)} hitSlop={8} accessibilityLabel="Delete workout">
                   <Ionicons name="trash-outline" size={18} color={t.muted} />

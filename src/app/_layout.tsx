@@ -11,6 +11,7 @@ import { rescheduleAll } from '../lib/notifications';
 import { useStore } from '../state/store';
 import { useCycle } from '../state/useCycle';
 import { Button } from '../ui/components';
+import { GuideOverlay } from '../ui/GuideOverlay';
 import { useTheme } from '../ui/theme';
 
 /** True once saved data has been loaded from the phone. */
@@ -95,7 +96,10 @@ export default function RootLayout() {
           <Stack.Screen name="new-workout" options={{ presentation: 'modal' }} />
           <Stack.Screen name="new-meal" options={{ presentation: 'modal' }} />
           <Stack.Screen name="phase" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="category" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="nutrition-setup" options={{ presentation: 'modal' }} />
         </Stack>
+        <GuideOverlay />
       </LockGate>
     </SafeAreaProvider>
     </GestureHandlerRootView>

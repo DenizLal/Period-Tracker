@@ -5,7 +5,8 @@ import { Pressable, Text, View } from 'react-native';
 import { tipsFor } from '../../lib/tips';
 import { useCycle } from '../../state/useCycle';
 import { Meal, useStore } from '../../state/store';
-import { Body, Button, Card, Header, IconButton, Row, Screen, SectionLabel, Stat, TipCard } from '../../ui/components';
+import { CalorieCard } from '../../ui/CalorieCard';
+import { Body, Button, Card, Header, IconButton, Row, Screen, SectionLabel, TipCard } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
 
 const SLOTS: { key: Meal['slot']; label: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
@@ -22,18 +23,15 @@ export default function Food() {
   const water = useStore((s) => s.logs[today]?.water ?? 0);
   const updateLog = useStore((s) => s.updateLog);
   const removeMeal = useStore((s) => s.removeMeal);
-  const kcal = meals.reduce((a, m) => a + (m.kcal ?? 0), 0);
 
   return (
     <Screen>
       <Header subtitle="Today" title="Food" />
 
+      <CalorieCard date={today} />
+
       <Card>
-        <View style={{ flexDirection: 'row' }}>
-          <Stat value={kcal ? `${kcal}` : '–'} label="kcal logged" />
-          <Stat value={`${meals.length}`} label="Meals" />
-          <Stat value={`${water * 250} ml`} label="Water" color={t.phase.fertile} />
-        </View>
+        <Row icon="water-outline" iconColor={t.phase.fertile} title={`Water: ${water * 250} ml`} subtitle="One block = one glass (250 ml)" />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <IconButton icon="remove" label="Less water" onPress={() => updateLog(today, { water: Math.max(0, water - 1) })} />
           <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
@@ -43,7 +41,6 @@ export default function Food() {
           </View>
           <IconButton icon="add" label="More water" onPress={() => updateLog(today, { water: water + 1 })} />
         </View>
-        <Text style={{ color: t.muted, fontSize: 12 }}>One block = one glass (250 ml).</Text>
       </Card>
 
       {SLOTS.map((slot) => {
@@ -62,7 +59,14 @@ export default function Food() {
             />
             {items.map((m) => (
               <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 46 }}>
-                <Body style={{ flex: 1 }}>{m.name}</Body>
+                <View style={{ flex: 1 }}>
+                  <Body>{m.name}</Body>
+                  {m.protein || m.carbs || m.fat ? (
+                    <Text style={{ color: t.muted, fontSize: 12 }}>
+                      P {m.protein ?? 0} g · C {m.carbs ?? 0} g · F {m.fat ?? 0} g
+                    </Text>
+                  ) : null}
+                </View>
                 <Text style={{ color: t.muted, marginRight: 10 }}>{m.kcal ? `${m.kcal} kcal` : ''}</Text>
                 <Pressable onPress={() => removeMeal(m.id)} hitSlop={8} accessibilityLabel="Delete meal">
                   <Ionicons name="close-circle-outline" size={18} color={t.muted} />

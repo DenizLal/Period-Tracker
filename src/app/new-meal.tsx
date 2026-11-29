@@ -2,7 +2,9 @@ import { useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { today } from '../lib/dates';
 import { Meal, useStore } from '../state/store';
+import { Text, View } from 'react-native';
 import { Chip, ChipRow, SectionLabel } from '../ui/components';
+import { useTheme } from '../ui/theme';
 import { Field, ModalScreen } from '../ui/Modal';
 
 const SLOTS: Meal['slot'][] = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -13,18 +15,25 @@ function defaultSlot(): Meal['slot'] {
 }
 
 export default function NewMeal() {
+  const t = useTheme();
   const params = useLocalSearchParams<{ date?: string; slot?: Meal['slot'] }>();
   const [slot, setSlot] = useState<Meal['slot']>(params.slot ?? defaultSlot());
   const [name, setName] = useState('');
   const [kcal, setKcal] = useState('');
+  const [protein, setProtein] = useState('');
+  const [carbs, setCarbs] = useState('');
+  const [fat, setFat] = useState('');
   const addMeal = useStore((s) => s.addMeal);
   // Recently logged meals become one-tap suggestions.
   const meals = useStore((s) => s.meals);
   const recent = useMemo(() => [...new Map(meals.slice().reverse().map((m) => [m.name, m])).values()].slice(0, 6), [meals]);
 
   const save = () => {
-    const n = parseInt(kcal, 10);
-    addMeal({ date: params.date ?? today(), slot, name: name.trim(), kcal: isNaN(n) ? undefined : n });
+    const n = (v: string) => {
+      const x = parseFloat(v.replace(',', '.'));
+      return isNaN(x) ? undefined : Math.round(x);
+    };
+    addMeal({ date: params.date ?? today(), slot, name: name.trim(), kcal: n(kcal), protein: n(protein), carbs: n(carbs), fat: n(fat) });
   };
 
   return (
@@ -35,7 +44,19 @@ export default function NewMeal() {
         ))}
       </ChipRow>
       <Field label="What did you eat?" placeholder="e.g. Lentil salad" value={name} onChangeText={setName} autoFocus />
-      <Field label="Calories (optional)" placeholder="kcal" value={kcal} onChangeText={setKcal} keyboardType="number-pad" />
+      <Field label="Calories" placeholder="kcal" value={kcal} onChangeText={setKcal} keyboardType="number-pad" />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Field label="Protein (g)" placeholder="–" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Field label="Carbs (g)" placeholder="–" value={carbs} onChangeText={setCarbs} keyboardType="decimal-pad" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Field label="Fat (g)" placeholder="–" value={fat} onChangeText={setFat} keyboardType="decimal-pad" />
+        </View>
+      </View>
+      <Text style={{ color: t.muted, fontSize: 12, marginTop: -8 }}>Optional. You will find these values on the food label.</Text>
       {recent.length ? (
         <>
           <SectionLabel>Recent</SectionLabel>
@@ -47,6 +68,9 @@ export default function NewMeal() {
                 onPress={() => {
                   setName(m.name);
                   setKcal(m.kcal ? String(m.kcal) : '');
+                  setProtein(m.protein ? String(m.protein) : '');
+                  setCarbs(m.carbs ? String(m.carbs) : '');
+                  setFat(m.fat ? String(m.fat) : '');
                 }}
               />
             ))}

@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getLocales } from 'expo-localization';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { CycleMode } from '../lib/cycle';
 import { DateOrder, ISODate, addDays, dateOrderForRegion, today } from '../lib/dates';
-import { getLocales } from 'expo-localization';
+import type { NutritionProfile } from '../lib/nutrition';
 import type { Flow } from '../lib/periods';
 import type { Goal } from '../lib/tips';
 
@@ -11,7 +12,7 @@ export type TabKey = 'calendar' | 'health' | 'workout' | 'food';
 
 export type DayLog = {
   flow?: Flow;
-  /** 0 = none … 5 = severe */
+  /** 0 = none … 4 = severe */
   pain?: number;
   /** 1 = exhausted … 5 = great */
   energy?: number;
@@ -27,6 +28,20 @@ export type DayLog = {
   note?: string;
 };
 
+/** A kind of plan (Work, Friends, Shopping…) with its own icon and color. */
+export type EventCategory = { id: string; name: string; icon: string; color: string };
+
+export const DEFAULT_CATEGORIES: EventCategory[] = [
+  { id: 'work', name: 'Work', icon: 'briefcase', color: '#4A7BD0' },
+  { id: 'friends', name: 'Friends', icon: 'people', color: '#E0679A' },
+  { id: 'shopping', name: 'Shopping', icon: 'cart', color: '#E59A3A' },
+  { id: 'personal', name: 'Personal', icon: 'person', color: '#8E6BD6' },
+  { id: 'health', name: 'Health & doctor', icon: 'medkit', color: '#D9546C' },
+  { id: 'family', name: 'Family', icon: 'home', color: '#3E9B74' },
+  { id: 'travel', name: 'Travel', icon: 'airplane', color: '#2BA3B4' },
+  { id: 'study', name: 'Study', icon: 'school', color: '#5C6BC0' },
+];
+
 export type CalEvent = {
   id: string;
   title: string;
@@ -35,20 +50,33 @@ export type CalEvent = {
   time?: string;
   /** Optional end time "HH:MM" */
   endTime?: string;
+  categoryId?: string;
   /** Id of the copy in the phone's calendar, when synced */
   deviceEventId?: string;
 };
 
-export type WorkoutType = 'cardio' | 'strength' | 'yoga' | 'stretching' | 'swimming' | 'walking' | 'other';
+/** Built-in workout types; users can add their own names too. */
+export const WORKOUT_TYPES = ['cardio', 'strength', 'yoga', 'stretching', 'swimming', 'walking', 'running', 'cycling', 'pilates', 'hiit', 'dance'] as const;
+
+export type Exercise = { name: string; sets?: number; reps?: number; kg?: number };
 
 export type Workout = {
   id: string;
   date: ISODate;
-  type: WorkoutType;
+  /** A built-in type key or a custom type name */
+  type: string;
   minutes: number;
   intensity: 'easy' | 'moderate' | 'hard';
   done: boolean;
+  /** Optional start time "HH:MM" */
+  time?: string;
   note?: string;
+  distanceKm?: number;
+  kcal?: number;
+  avgHeartRate?: number;
+  /** Perceived effort 1–10 */
+  effort?: number;
+  exercises?: Exercise[];
 };
 
 export type Meal = {
@@ -57,25 +85,29 @@ export type Meal = {
   slot: 'breakfast' | 'lunch' | 'dinner' | 'snack';
   name: string;
   kcal?: number;
+  protein?: number;
+  carbs?: number;
+  fat?: number;
 };
 
 export type Supplement = { id: string; name: string; time: string };
 
 export type Settings = {
   onboarded: boolean;
-  /** Moods and symptoms the user added themselves. */
   customMoods: string[];
   customSymptoms: string[];
+  customWorkoutTypes: string[];
+  categories: EventCategory[];
   /** 06.11.2026 or 11/06/2026 */
   dateOrder: DateOrder;
-  /** True while the app shows made-up example data. */
-  sampleData?: boolean;
   tabs: Record<TabKey, boolean>;
   mode: CycleMode;
   lastPillDate?: ISODate;
   birthYear?: number;
   /** One or more fitness goals; workout suggestions rotate between them. */
   goals: Goal[];
+  /** Calorie & protein plan answers; undefined until set up. */
+  nutrition?: NutritionProfile;
   modules: {
     fertility: boolean;
     pillReminder: boolean;
@@ -93,11 +125,21 @@ export type Settings = {
   deviceCalendarId?: string;
 };
 
+function detectDateOrder(): DateOrder {
+  try {
+    return dateOrderForRegion(getLocales()[0]?.regionCode);
+  } catch {
+    return 'dmy';
+  }
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   dateOrder: detectDateOrder(),
   customMoods: [],
   customSymptoms: [],
+  customWorkoutTypes: [],
+  categories: DEFAULT_CATEGORIES,
   tabs: { calendar: true, health: true, workout: true, food: true },
   mode: 'natural',
   goals: ['general'],
@@ -110,13 +152,28 @@ export const DEFAULT_SETTINGS: Settings = {
   syncDeviceCalendar: false,
 };
 
-type State = {
+/** The step-by-step tour shown on first launch, with practice data. */
+export type GuideMetrics = { moods: number; events: number; workouts: number; meals: number };
+export type Guide = { active: boolean; step: number; done: boolean; /** Counts when the current step began */ baseline?: GuideMetrics };
+
+/** What the tour watches to see whether the user tried a step. */
+export function guideMetrics(s: Pick<UserData, 'logs' | 'events' | 'workouts' | 'meals'>): GuideMetrics {
+  return { moods: s.logs[today()]?.mood?.length ?? 0, events: s.events.length, workouts: s.workouts.length, meals: s.meals.length };
+}
+
+type UserData = {
   settings: Settings;
   logs: Record<ISODate, DayLog>;
   events: CalEvent[];
   workouts: Workout[];
   meals: Meal[];
   supplements: Supplement[];
+};
+
+type State = UserData & {
+  guide: Guide;
+  /** The user's real data, put aside while the tour shows practice data. */
+  guideBackup?: UserData;
 };
 
 type Actions = {
@@ -135,19 +192,17 @@ type Actions = {
   removeMeal: (id: string) => void;
   addSupplement: (s: Omit<Supplement, 'id'>) => void;
   removeSupplement: (id: string) => void;
-  loadSampleData: () => void;
+  saveCategory: (c: EventCategory) => void;
+  removeCategory: (id: string) => void;
+  /** Starts the tour with practice data. */
+  startGuide: () => void;
+  setGuideStep: (step: number) => void;
+  /** Ends the tour: deletes all practice data and opens the real setup. */
+  finishGuide: () => void;
   resetAll: () => void;
 };
 
-function detectDateOrder(): DateOrder {
-  try {
-    return dateOrderForRegion(getLocales()[0]?.regionCode);
-  } catch {
-    return 'dmy';
-  }
-}
-
-const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 const initial: State = {
   settings: DEFAULT_SETTINGS,
@@ -156,7 +211,12 @@ const initial: State = {
   workouts: [],
   meals: [],
   supplements: [],
+  guide: { active: false, step: 0, done: false },
 };
+
+/** Storage key. Bumped to start fresh with this version (old test data is discarded). */
+const STORAGE_KEY = 'alltrack-v2';
+AsyncStorage.removeItem('alltrack-v1').catch(() => {});
 
 export const useStore = create<State & Actions>()(
   persist(
@@ -191,62 +251,87 @@ export const useStore = create<State & Actions>()(
       removeMeal: (id) => set((s) => ({ meals: s.meals.filter((m) => m.id !== id) })),
       addSupplement: (sup) => set((s) => ({ supplements: [...s.supplements, { ...sup, id: uid() }] })),
       removeSupplement: (id) => set((s) => ({ supplements: s.supplements.filter((x) => x.id !== id) })),
-      loadSampleData: () => set((s) => ({ ...sampleData(), settings: { ...s.settings, onboarded: true, sampleData: true } })),
-      resetAll: () => set({ ...initial }),
+      saveCategory: (c) =>
+        set((s) => {
+          const exists = s.settings.categories.some((x) => x.id === c.id);
+          const categories = exists ? s.settings.categories.map((x) => (x.id === c.id ? c : x)) : [...s.settings.categories, c];
+          return { settings: { ...s.settings, categories } };
+        }),
+      removeCategory: (id) =>
+        set((s) => ({
+          settings: { ...s.settings, categories: s.settings.categories.filter((c) => c.id !== id) },
+          events: s.events.map((e) => (e.categoryId === id ? { ...e, categoryId: undefined } : e)),
+        })),
+      startGuide: () =>
+        set((s) => ({
+          // Keep the user's real data safe if the tour is replayed later.
+          guideBackup: s.settings.onboarded ? { settings: s.settings, logs: s.logs, events: s.events, workouts: s.workouts, meals: s.meals, supplements: s.supplements } : undefined,
+          ...practiceData(),
+          settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, onboarded: true, nutrition: PRACTICE_NUTRITION },
+          guide: { active: true, step: 0, done: false, baseline: undefined },
+        })),
+      setGuideStep: (step) => set((s) => ({ guide: { ...s.guide, step, baseline: guideMetrics(s) } })),
+      finishGuide: () =>
+        set((s) => ({
+          // Practice data is thrown away; real data comes back, or setup starts fresh.
+          ...(s.guideBackup ?? { ...initial, settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder } }),
+          guideBackup: undefined,
+          guide: { active: false, step: 0, done: true },
+        })),
+      resetAll: () => set((s) => ({ ...initial, guide: { ...initial.guide, done: s.guide.done } })),
     }),
     {
-      name: 'alltrack-v1',
+      name: STORAGE_KEY,
       storage: createJSONStorage(() => AsyncStorage),
-      version: 2,
+      version: 1,
       // Fill in settings added in newer versions so existing users get sensible defaults.
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<State> & { settings?: Partial<Settings> & { goal?: Goal } };
-        const old: Partial<Settings> & { goal?: Goal } = p.settings ?? {};
+        const p = (persisted ?? {}) as Partial<State>;
+        const old: Partial<Settings> = p.settings ?? {};
         return {
           ...current,
           ...p,
+          guide: { ...initial.guide, ...p.guide },
           settings: {
             ...DEFAULT_SETTINGS,
             ...old,
             tabs: { ...DEFAULT_SETTINGS.tabs, ...old.tabs },
             modules: { ...DEFAULT_SETTINGS.modules, ...old.modules },
-            goals: old.goals ?? (old.goal ? [old.goal] : DEFAULT_SETTINGS.goals),
           },
         };
       },
-      migrate: (state) => state as State & Actions,
     },
   ),
 );
 
-/** Three months of realistic sample data, so every screen can be explored. */
-function sampleData(): Omit<State, 'settings'> {
+const PRACTICE_NUTRITION: NutritionProfile = { sex: 'female', age: 30, heightCm: 168, weightKg: 68, activity: 'light', goal: 'lose', pace: 0.5, addExercise: true, lutealFlex: true };
+
+/** Realistic practice data for the guided tour. Deleted when the tour ends. */
+function practiceData(): Omit<State, 'settings' | 'guide'> {
   const t = today();
   const logs: Record<ISODate, DayLog> = {};
-  const starts = [-86, -57, -29, -1].map((n) => addDays(t, n));
-  for (const s of starts) {
-    const flows: Flow[] = ['medium', s === starts[starts.length - 1] ? 'heavy' : 'medium', 'medium', 'light', 'spotting'];
-    flows.forEach((f, i) => {
-      const d = addDays(s, i);
-      if (d <= t) logs[d] = { flow: f, pain: i === 0 ? 3 : i === 1 ? 2 : 0, energy: i < 2 ? 2 : 3 };
-    });
+  for (const start of [-79, -51, -22]) {
+    const s = addDays(t, start);
+    // Only one heavy day in total, so the tour doesn't show a heavy-bleeding warning.
+    const flows: Flow[] = ['medium', start === -22 ? 'heavy' : 'medium', 'medium', 'light', 'spotting'];
+    flows.forEach((f, i) => (logs[addDays(s, i)] = { flow: f, pain: i === 0 ? 2 : 0, energy: i < 2 ? 2 : 3 }));
   }
-  logs[addDays(t, -10)] = { energy: 4, mood: ['calm'], symptoms: ['bloating'] };
-  logs[addDays(t, -4)] = { energy: 2, mood: ['irritable'], symptoms: ['cravings', 'headache'] };
+  logs[addDays(t, -3)] = { energy: 4, mood: ['Motivated'], symptoms: [] };
+  logs[addDays(t, -1)] = { energy: 3, mood: ['Calm'], symptoms: ['Bloating'] };
   const workouts: Workout[] = [
-    { id: uid(), date: addDays(t, -6), type: 'cardio', minutes: 35, intensity: 'moderate', done: true },
-    { id: uid(), date: addDays(t, -4), type: 'yoga', minutes: 30, intensity: 'easy', done: true },
-    { id: uid(), date: addDays(t, -2), type: 'strength', minutes: 45, intensity: 'hard', done: true },
-    { id: uid(), date: addDays(t, 2), type: 'swimming', minutes: 40, intensity: 'moderate', done: false },
+    { id: uid(), date: addDays(t, -3), time: '07:30', type: 'running', minutes: 32, intensity: 'moderate', done: true, distanceKm: 5.2, kcal: 310 },
+    { id: uid(), date: addDays(t, -1), time: '18:00', type: 'strength', minutes: 45, intensity: 'hard', done: true, exercises: [{ name: 'Squats', sets: 3, reps: 10, kg: 40 }] },
+    { id: uid(), date: addDays(t, 2), time: '18:30', type: 'yoga', minutes: 60, intensity: 'easy', done: false },
   ];
   const events: CalEvent[] = [
-    { id: uid(), title: 'Dinner with Mia', date: addDays(t, 1), time: '19:30' },
-    { id: uid(), title: 'Dentist', date: addDays(t, 4), time: '10:00' },
-    { id: uid(), title: 'Weekend trip', date: addDays(t, 26) },
+    { id: uid(), title: 'Team meeting', date: addDays(t, 1), time: '10:00', endTime: '11:00', categoryId: 'work' },
+    { id: uid(), title: 'Groceries', date: addDays(t, 1), time: '17:30', endTime: '18:15', categoryId: 'shopping' },
+    { id: uid(), title: 'Dinner with Mia', date: addDays(t, 3), time: '19:30', endTime: '22:00', categoryId: 'friends' },
+    { id: uid(), title: 'Dentist', date: addDays(t, 4), time: '09:00', endTime: '09:45', categoryId: 'health' },
   ];
   const meals: Meal[] = [
-    { id: uid(), date: t, slot: 'breakfast', name: 'Oats with berries', kcal: 380 },
-    { id: uid(), date: t, slot: 'lunch', name: 'Lentil salad', kcal: 520 },
+    { id: uid(), date: t, slot: 'breakfast', name: 'Greek yogurt with berries', kcal: 320, protein: 22, carbs: 35, fat: 9 },
+    { id: uid(), date: t, slot: 'lunch', name: 'Chicken & lentil salad', kcal: 540, protein: 42, carbs: 45, fat: 18 },
   ];
-  return { logs, workouts, events, meals, supplements: [{ id: uid(), name: 'Vitamin D', time: '08:00' }] };
+  return { logs, workouts, events, meals, supplements: [] };
 }

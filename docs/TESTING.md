@@ -27,7 +27,8 @@ You'll run the app through **Expo Go**, a free app that opens apps still in deve
 **Your sister** can scan the same QR code with her iPhone while your PC is running. If Expo Go asks either of you to sign in, create a free account at expo.dev and use it.
 
 ## What to try
-- The first screen offers **"Explore with sample data"**, which fills the app with 3 months of example data. Use it to look around. To start fresh with your real data, go to Settings → *Delete all data*.
+- On first launch, **"Show me how it works"** starts a short guided tour with practice data. The tour shows you each part of the app and asks you to try things. At the end, the practice data is deleted and you set up the app with your own data. You can replay the guide in Settings.
+- Version 0.2 starts with empty data. Anything entered in an older test version is not carried over.
 - Settings (gear icon on *Today*) → **Bottom bar**: switch sections on and off.
 - Settings → **Sync with phone calendar**: your Apple Calendar events appear in AllTrack, and events you add in AllTrack go to Apple Calendar.
 - In the Calendar tab, **pinch** to zoom between year, month, week and day.

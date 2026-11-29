@@ -7,8 +7,9 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import type { Prediction } from './cycle';
-import { ISODate, addDays, fromISO, today } from './dates';
+import { ISODate, addDays, formatRange, fromISO, today } from './dates';
 import type { Settings, Supplement, Workout } from '../state/store';
+import { workoutTitle } from './workoutTypes';
 
 export const notificationsSupported = Platform.OS === 'ios' || Platform.OS === 'android';
 
@@ -67,14 +68,18 @@ export async function rescheduleAll(plan: Plan): Promise<void> {
 
   const next = plan.predictions[0];
   if (settings.periodReminder && next) {
-    once('Period may start soon', `Likely between ${next.earliest.slice(8)}.${next.earliest.slice(5, 7)} and ${next.latest.slice(8)}.${next.latest.slice(5, 7)}. Pack supplies 🎒`, at(addDays(next.earliest, -2), '09:00'));
+    once('Period may start soon', `Likely ${formatRange(next.earliest, next.latest)}. Pack supplies 🎒`, at(addDays(next.earliest, -2), '09:00'));
   }
   if (settings.modules.fertility && plan.fertileStart && settings.mode !== 'hormonal') {
     once('Fertile window starting (estimate)', 'High fertility over the next days. This is not birth control.', at(plan.fertileStart, '08:30'));
   }
   const t = today();
   for (const w of plan.workouts) {
-    if (!w.done && w.date >= t) once('Workout today 💪', `${w.minutes} min ${w.type} is planned for today.`, at(w.date, '08:00'));
+    if (w.done || w.date < t) continue;
+    // One hour before a timed workout, otherwise in the morning.
+    const [h, m] = (w.time ?? '09:00').split(':').map(Number);
+    const remindAt = w.time ? `${String(Math.max(0, h - 1)).padStart(2, '0')}:${String(m).padStart(2, '0')}` : '08:00';
+    once('Workout today 💪', `${workoutTitle(w)}${w.time ? ` at ${w.time}` : ''} is planned for today.`, at(w.date, remindAt));
   }
   await Promise.all(jobs);
 }

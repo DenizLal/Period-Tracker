@@ -182,6 +182,51 @@ No good evidence supports banning any type of exercise in any phase. The app wil
 
 ---
 
+## 7. Calorie & protein plan
+
+### Daily energy needs 🟢
+- Resting energy is estimated with the **Mifflin–St Jeor equation**: 10 × weight (kg) + 6.25 × height (cm) − 5 × age, then −161 for women or +5 for men (Mifflin et al., 1990).
+- A systematic review found it the most accurate common equation for healthy adults, both with and without obesity (Frankenfield et al., 2005).
+- The result is multiplied by an activity factor: 1.2 sitting, 1.375 light, 1.55 active, 1.725 very active.
+
+### Weight-loss pace 🟡
+- **Deficit:** the plan subtracts about 7,700 kcal per kg of the weekly goal: 275 kcal/day for 0.25 kg/week and 550 kcal/day for 0.5 kg/week.
+- **Caveat:** this classic rule overestimates long-term weight loss, because the body adapts (Hall et al., 2011). The app treats it as a starting point and does not promise results.
+- **Floor:** the target never goes below **1,200 kcal/day for women** (1,500 for men). That is the lower end of guideline diets used without medical supervision (Jensen et al., 2013 AHA/ACC/TOS guideline).
+- **Underweight:** for people with a BMI under 18.5, the app refuses a weight-loss deficit and suggests talking to a doctor.
+
+### Protein 🟢
+- Gains in muscle mass from resistance training plateau at about **1.6 g protein per kg body weight per day** (Morton et al., 2018 meta-analysis).
+- The International Society of Sports Nutrition recommends 1.4–2.0 g/kg for active people (Jäger et al., 2017).
+- **In the app:**
+  - 1.6 g/kg when losing or gaining weight,
+  - 1.4 g/kg when maintaining,
+  - for higher body weights, calculated from the weight at a BMI of 25, so the target stays realistic.
+- Fat is set at 30% of calories, and carbohydrates make up the rest.
+
+### Cycle-aware option 🟡
+- Optional **+100 kcal in the luteal phase**, based on the small rise in resting energy use and appetite in that phase (section 4: Benton 2020, Nutrition Reviews 2025).
+
+### Workout calories 🟠
+- Calories burned can be added to the daily budget, as in common apps.
+- When no number is entered, the app estimates calories from MET values. That is a rough estimate, and wearable data (next version) will be more accurate.
+
+### Safety wording
+- The plan is labeled as an estimate.
+- It advises seeing a doctor or dietitian when pregnant or breastfeeding, with medical conditions, or with a history of eating disorders.
+
+### References (section 7)
+- Mifflin MD, St Jeor ST, et al. *A new predictive equation for resting energy expenditure in healthy individuals.* Am J Clin Nutr. 1990;51(2):241–247.
+- Frankenfield D, Roth-Yousey L, Compher C. *Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults: a systematic review.* J Am Diet Assoc. 2005;105(5):775–789.
+- Hall KD, et al. *Quantification of the effect of energy imbalance on bodyweight.* Lancet. 2011;378(9793):826–837.
+- Jensen MD, et al. *2013 AHA/ACC/TOS Guideline for the Management of Overweight and Obesity in Adults.* Circulation. 2014;129(25 Suppl 2):S102–S138.
+- Morton RW, et al. *A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults.* Br J Sports Med. 2018;52(6):376–384.
+- Jäger R, et al. *International Society of Sports Nutrition Position Stand: protein and exercise.* J Int Soc Sports Nutr. 2017;14:20.
+
+*These section 7 references were added from memory of the literature. Like the rest of this draft, they must be checked against the full texts before the public release.*
+
+---
+
 ## References
 
 1. McNulty KL, Elliott-Sale KJ, et al. *The Effects of Menstrual Cycle Phase on Exercise Performance in Eumenorrheic Women: A Systematic Review and Meta-Analysis.* Sports Med. 2020;50:1813–1827. https://pmc.ncbi.nlm.nih.gov/articles/PMC7497427/

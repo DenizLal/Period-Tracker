@@ -45,8 +45,15 @@ export function WeekCard({
 
   const iconsFor = (d: ISODate) => {
     const out: { icon: IconName; color: string; faded?: boolean }[] = [];
-    if (items.some((i) => i.kind === 'event' && i.date === d)) out.push({ icon: 'calendar', color: t.accent });
-    if (showWorkouts && items.some((i) => i.kind === 'workout' && i.date === d)) out.push({ icon: 'barbell', color: t.success });
+    // One icon per category (in its color), then workouts.
+    const seen = new Set<string>();
+    for (const i of items) {
+      const key = i.kind === 'workout' ? 'barbell' : i.icon;
+      if (i.date !== d || seen.has(key) || (i.kind === 'workout' && !showWorkouts)) continue;
+      seen.add(key);
+      out.push({ icon: key as IconName, color: i.color });
+    }
+    out.splice(3);
     const di = info(d);
     if (di.phase === 'period') out.push({ icon: 'water', color: t.phase.period, faded: di.predicted });
     else if (showFertile && (di.phase === 'fertile' || di.phase === 'ovulation')) out.push({ icon: 'flower', color: t.phase.fertile, faded: true });
@@ -56,17 +63,17 @@ export function WeekCard({
   // ----- grouped lists for the opened view -----
   const plans: Line[] = items
     .filter((i): i is Extract<AgendaItem, { kind: 'event' }> => i.kind === 'event' && i.date >= today && i.date <= end)
-    .map((i) => ({ key: i.id, icon: 'calendar', color: i.color ?? t.accent, title: i.title, sub: `${dayLabel(i.date, today)} · ${eventTimeLabel(i)}`, onPress: () => router.push(`/day/${i.date}`) }));
+    .map((i) => ({ key: i.id, icon: i.icon as IconName, color: i.color, title: i.title, sub: `${dayLabel(i.date, today)} · ${eventTimeLabel(i)}${i.categoryName ? ` · ${i.categoryName}` : ''}`, onPress: () => router.push(`/day/${i.date}`) }));
 
   const workouts: Line[] = showWorkouts
     ? items
         .filter((i): i is Extract<AgendaItem, { kind: 'workout' }> => i.kind === 'workout' && (i.workout.done ? i.date >= addDays(today, -6) && i.date <= today : i.date >= today && i.date <= end))
         .map((i) => ({
           key: i.id,
-          icon: i.workout.done ? 'checkmark-circle' : 'barbell',
+          icon: i.workout.done ? 'checkmark-circle' : (i.icon as IconName),
           color: t.success,
           title: i.title,
-          sub: `${dayLabel(i.date, today)} · ${i.workout.done ? 'Done' : 'Planned'}`,
+          sub: `${dayLabel(i.date, today)}${i.time ? ` · ${eventTimeLabel(i)}` : ''} · ${i.workout.done ? 'Done' : 'Planned'}`,
           faded: i.workout.done,
           onPress: () => router.push('/workout'),
         }))

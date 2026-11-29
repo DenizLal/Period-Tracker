@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as LocalAuthentication from 'expo-local-authentication';
 import React, { useState } from 'react';
+import { router } from 'expo-router';
 import { Alert, Platform, Pressable, Switch, Text } from 'react-native';
 import { deviceCalendarSupported, requestAccess } from '../lib/deviceCalendar';
 import { requestPermission } from '../lib/notifications';
@@ -38,7 +39,8 @@ export default function Settings() {
   const t = useTheme();
   const s = useStore((x) => x.settings);
   const supplements = useStore((x) => x.supplements);
-  const { updateSettings, updateModules, setTab, addSupplement, removeSupplement, loadSampleData, resetAll } = useStore.getState();
+  const categories = useStore((x) => x.settings.categories);
+  const { updateSettings, updateModules, setTab, addSupplement, removeSupplement, startGuide, resetAll } = useStore.getState();
   const [suppName, setSuppName] = useState('');
   const [suppTime, setSuppTime] = useState('08:00');
 
@@ -144,6 +146,22 @@ export default function Settings() {
         {s.mode === 'hormonal' ? <TimeField label="Pill reminder time" value={s.pillTime} onChange={(v) => updateSettings({ pillTime: v })} /> : null}
       </Card>
 
+      <SectionLabel>Plan categories</SectionLabel>
+      <Card>
+        <Body muted>Each category has its own icon and color in the calendar. Tap one to change it.</Body>
+        {categories.map((c) => (
+          <Row
+            key={c.id}
+            icon={c.icon as IconName}
+            iconColor={c.color}
+            title={c.name}
+            onPress={() => router.push(`/category?id=${c.id}`)}
+            right={<Ionicons name="chevron-forward" size={18} color={t.muted} />}
+          />
+        ))}
+        <Button kind="soft" icon="add" label="New category" onPress={() => router.push('/category')} />
+      </Card>
+
       <SectionLabel>Calendar</SectionLabel>
       <Card>
         <Toggle
@@ -158,6 +176,18 @@ export default function Settings() {
             if (ok) updateSettings({ syncDeviceCalendar: true });
             else Alert.alert('Calendar access was not allowed', 'You can allow it in your phone Settings.');
           }}
+        />
+      </Card>
+
+      <SectionLabel>Calorie & protein plan</SectionLabel>
+      <Card>
+        <Row
+          icon="flame-outline"
+          iconColor={t.warning}
+          title={s.nutrition ? 'Edit my plan' : 'Set up my plan'}
+          subtitle={s.nutrition ? 'Goal, weight, activity and daily targets' : 'Daily calorie and protein goals, like in Yazio'}
+          onPress={() => router.push('/nutrition-setup')}
+          right={<Ionicons name="chevron-forward" size={18} color={t.muted} />}
         />
       </Card>
 
@@ -197,13 +227,16 @@ export default function Settings() {
         <Body muted>Your data is stored only on this phone. No ads, no tracking. Encrypted cloud backup comes in a later version.</Body>
       </Card>
 
-      <SectionLabel>Testing</SectionLabel>
+      <SectionLabel>Help & data</SectionLabel>
       <Card>
         <Button
           kind="soft"
-          icon="flask-outline"
-          label="Load sample data"
-          onPress={() => confirm('Load sample data?', 'This replaces your logs with 3 months of example data so you can explore the app.', 'Load', loadSampleData)}
+          icon="school-outline"
+          label="Replay the guide"
+          onPress={() => {
+            startGuide();
+            router.dismissAll();
+          }}
         />
         <Button
           kind="plain"

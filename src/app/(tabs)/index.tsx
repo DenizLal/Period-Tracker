@@ -10,7 +10,8 @@ import { useCycle } from '../../state/useCycle';
 import { useStore } from '../../state/store';
 import { MonthGrid, WeekdayHeader } from '../../ui/CalendarParts';
 import { CheckIn } from '../../ui/CheckIn';
-import { Banner, Body, Button, Card, Divider, Header, IconButton, Row, Screen, SectionLabel, Stat, TipCard, Title } from '../../ui/components';
+import { Banner, Body, Button, Card, Divider, Header, IconButton, IconName, Row, Screen, SectionLabel, Stat, TipCard, Title } from '../../ui/components';
+import { CalorieCard } from '../../ui/CalorieCard';
 import { CycleRing } from '../../ui/CycleRing';
 import { HelpButton, useHelp } from '../../ui/Help';
 import { WeekCard } from '../../ui/WeekCard';
@@ -62,12 +63,6 @@ export default function Today() {
         right={<IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />}
       />
 
-      {settings.sampleData ? (
-        <Card style={{ backgroundColor: t.warningSoft, borderColor: 'transparent' }}>
-          <Row icon="flask-outline" iconColor={t.warning} title="You're looking at example data" subtitle="Everything here is made up so you can explore the app." />
-          <Button label="Start with my own data" onPress={() => useStore.getState().resetAll()} />
-        </Card>
-      ) : null}
 
       {/* ---------- Cycle ring ---------- */}
       {ring ? (
@@ -115,6 +110,8 @@ export default function Today() {
       {/* ---------- Next 7 days ---------- */}
       <WeekCard today={today} items={agenda.items} info={cycle.info} next={next} showFertile={settings.modules.fertility && !hormonal} showWorkouts={settings.tabs.workout} />
 
+      {settings.tabs.food ? <CalorieCard date={today} compact /> : null}
+
       {/* ---------- Today's check-in ---------- */}
       <SectionLabel>How are you today?</SectionLabel>
       <Card>
@@ -137,14 +134,14 @@ export default function Today() {
         {todayItems.length === 0 ? <Body muted>Nothing planned today.</Body> : null}
         {todayItems.map((i) =>
           i.kind === 'event' ? (
-            <Row key={i.id} icon="calendar" iconColor={i.color ?? t.accent} title={i.title} subtitle={eventTimeLabel(i)} />
+            <Row key={i.id} icon={i.icon as IconName} iconColor={i.color} title={i.title} subtitle={`${eventTimeLabel(i)}${i.categoryName ? ` · ${i.categoryName}` : ''}`} />
           ) : (
             <Row
               key={i.id}
-              icon="barbell"
-              iconColor={t.success}
+              icon={i.icon as IconName}
+              iconColor={i.color}
               title={i.title}
-              subtitle={i.workout.done ? 'Done ✓' : 'Planned'}
+              subtitle={`${i.time ? `${eventTimeLabel(i)} · ` : ''}${i.workout.done ? 'Done ✓' : 'Planned'}`}
               right={!i.workout.done ? <Button kind="soft" label="Done" onPress={() => useStore.getState().updateWorkout(i.id, { done: true })} /> : undefined}
             />
           ),
