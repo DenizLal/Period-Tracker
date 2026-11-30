@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Text, TextInput } from 'react-native';
+import { Text, TextInput } from '../../ui/Text';
 import { ISODate, formatDay } from '../../lib/dates';
 import { useCycle } from '../../state/useCycle';
 import { useStore } from '../../state/store';

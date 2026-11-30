@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Text';
 import Svg, { Circle } from 'react-native-svg';
 import type { ISODate } from '../lib/dates';
 import { useNutritionDay } from '../state/useNutrition';

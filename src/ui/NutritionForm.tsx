@@ -1,5 +1,6 @@
 import React from 'react';
-import { Switch, Text, TextInput, View } from 'react-native';
+import { Switch, View } from 'react-native';
+import { Text, TextInput } from './Text';
 import { ACTIVITY, Activity, NutritionProfile, WeightGoal, computePlan } from '../lib/nutrition';
 import { Body, Card, Chip, ChipRow, Row } from './components';
 import { radius, useCardTheme, useTheme } from './theme';

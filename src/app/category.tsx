@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { alert } from '../ui/alert';
 import React, { useState } from 'react';
-import { Alert, Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { uid, useStore } from '../state/store';
 import { CATEGORY_COLORS, CATEGORY_ICONS } from '../ui/categories';
 import { Button, Card, IconName, SectionLabel } from '../ui/components';
@@ -65,7 +67,7 @@ export default function CategoryScreen() {
               router.back();
             };
             if (Platform.OS === 'web') return del();
-            Alert.alert('Delete this category?', 'Plans in it are kept, just without a category.', [
+            alert('Delete this category?', 'Plans in it are kept, just without a category.', [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete', style: 'destructive', onPress: del },
             ]);

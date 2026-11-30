@@ -1,18 +1,21 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text, useLang } from './Text';
 import type { DayInfo } from '../lib/cycle';
 import { ISODate, addDays, formatDay, fromISO, monthGrid, startOfWeek } from '../lib/dates';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
 import { orbColors } from '../lib/orbColors';
 import { Theme, useTheme } from './theme';
 
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 export function WeekdayHeader() {
   const t = useTheme();
+  useLang();
+  // Monday-first initials in the app language (30 Nov 2026 is a Monday).
+  const days = Array.from({ length: 7 }, (_, i) => formatDay(addDays('2026-11-30', i), { weekday: 'narrow' }));
   return (
     <View style={{ flexDirection: 'row' }}>
-      {WEEKDAYS.map((d, i) => (
+      {days.map((d, i) => (
         <Text key={i} style={{ flex: 1, textAlign: 'center', color: t.muted, fontSize: 12, fontWeight: '700' }}>
           {d}
         </Text>

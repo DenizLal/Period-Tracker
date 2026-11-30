@@ -1,4 +1,5 @@
 import { Reminder, doneKey, pruneDone } from '../lib/reminders';
+import { Lang, isLang } from '../i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import { create } from 'zustand';
@@ -143,11 +144,22 @@ export type Settings = {
   deviceCalendarId?: string;
   /** Phone calendars not shown in AllTrack. */
   hiddenDeviceCalendars?: string[];
+  /** App language; defaults to the phone's language when supported. */
+  language?: Lang;
   /** Name put on feedback messages (remembered for next time). */
   feedbackName?: string;
   /** Also save workouts to the phone calendar. */
   syncWorkoutsToDevice?: boolean;
 };
+
+function detectLanguage(): Lang {
+  try {
+    const code = getLocales()[0]?.languageCode;
+    return isLang(code) ? code : 'en';
+  } catch {
+    return 'en';
+  }
+}
 
 function detectDateOrder(): DateOrder {
   try {
@@ -160,6 +172,7 @@ function detectDateOrder(): DateOrder {
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   dateOrder: detectDateOrder(),
+  language: detectLanguage(),
   theme: 'aura',
   customMoods: [],
   customSymptoms: [],
@@ -322,7 +335,7 @@ export const useStore = create<State & Actions>()(
           // Keep the user's real data safe if the tour is replayed later.
           guideBackup: s.settings.onboarded ? { settings: s.settings, logs: s.logs, events: s.events, workouts: s.workouts, meals: s.meals, reminders: s.reminders, todos: s.todos, shopping: s.shopping } : undefined,
           ...practiceData(),
-          settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme, onboarded: true, nutrition: PRACTICE_NUTRITION },
+          settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme, language: s.settings.language, onboarded: true, nutrition: PRACTICE_NUTRITION },
           guide: { active: true, step: 0, done: false, baseline: undefined },
         })),
       setGuideStep: (step) => set((s) => ({ guide: { ...s.guide, step, minimized: false, baseline: guideMetrics(s) } })),
@@ -330,7 +343,7 @@ export const useStore = create<State & Actions>()(
       finishGuide: () =>
         set((s) => ({
           // Practice data is thrown away; real data comes back, or setup starts fresh.
-          ...(s.guideBackup ?? { ...initial, settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme } }),
+          ...(s.guideBackup ?? { ...initial, settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme, language: s.settings.language } }),
           guideBackup: undefined,
           guide: { active: false, step: 0, done: true },
         })),

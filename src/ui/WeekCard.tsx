@@ -1,13 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Text';
 import type { DayInfo, Prediction } from '../lib/cycle';
 import { ISODate, addDays, diffDays, formatDay, fromISO } from '../lib/dates';
 import { AgendaItem, eventTimeLabel } from '../state/useAgenda';
 import { Card, Divider, IconName } from './components';
 import { HelpButton, useHelp } from './Help';
 import { Pager } from './Pager';
+import { tr } from '../i18n';
 import { useCardTheme } from './theme';
 
 type Line = { key: string; icon: IconName; color: string; title: string; sub: string; faded?: boolean; onPress?: () => void };
@@ -99,7 +101,7 @@ export function WeekCard({
     if (!picked) return null;
     const di = info(picked);
     const est = di.predicted ? ' (expected)' : '';
-    if (di.phase === 'period') return { icon: 'water' as IconName, color: t.phase.period, text: `Period${est}${di.cycleDay ? ` · cycle day ${di.cycleDay}` : ''}` };
+    if (di.phase === 'period') return { icon: 'water' as IconName, color: t.phase.period, text: [tr('Period'), est ? ` ${tr('(expected)')}` : '', di.cycleDay ? ` · ${tr('cycle day {0}').replace('{0}', String(di.cycleDay))}` : ''].join('') };
     if (showFertile && di.phase === 'ovulation') return { icon: 'ellipse' as IconName, color: t.phase.ovulation, text: 'Ovulation (estimate)' };
     if (showFertile && di.phase === 'fertile') return { icon: 'flower' as IconName, color: t.phase.fertile, text: 'Fertile window (estimate)' };
     return di.cycleDay ? { icon: 'ellipse-outline' as IconName, color: t.muted, text: `Cycle day ${di.cycleDay}` } : null;

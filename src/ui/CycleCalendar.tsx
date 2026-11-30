@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Text';
 import type { DayInfo } from '../lib/cycle';
 import { ISODate, addMonths, formatDay, monthTitle, startOfMonth } from '../lib/dates';
 import { useStore } from '../state/store';

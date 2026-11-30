@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { Text, TextInput } from './Text';
 import type { Phase } from '../lib/cycle';
 import type { ISODate } from '../lib/dates';
 import type { Flow } from '../lib/periods';

@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { alert } from '../../ui/alert';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../../ui/Text';
 import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DayInfo } from '../../lib/cycle';
@@ -269,7 +271,7 @@ function openItem(i: AgendaItem) {
   if (i.kind === 'workout') router.push(`/new-workout?id=${i.id}`);
   else if (i.source === 'app') router.push(`/new-event?id=${i.id}`);
   else if (i.source === 'reminder') router.push(`/new-reminder?id=${i.reminderId}`);
-  else Alert.alert(i.title, `${eventTimeLabel(i)}\nThis event is from your phone calendar. Edit it in the Calendar app.`);
+  else alert(i.title, `${eventTimeLabel(i)}\nThis event is from your phone calendar. Edit it in the Calendar app.`);
 }
 
 function DayDetail({ date, info, agenda, onPressItem }: { date: ISODate; info: ReturnType<typeof useCycle>['info']; agenda: ReturnType<typeof useAgenda>; onPressItem: (i: AgendaItem) => void }) {

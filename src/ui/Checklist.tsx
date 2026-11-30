@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text, TextInput } from './Text';
 import { ListKey, useStore } from '../state/store';
 import { Card, Chip, ChipRow } from './components';
 import { useCardTheme } from './theme';

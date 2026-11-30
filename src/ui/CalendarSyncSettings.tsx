@@ -1,13 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
+import { alert } from './alert';
 import React, { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, Switch, View } from 'react-native';
+import { Text } from './Text';
 import { DeviceCalendar, deviceCalendarSupported, listCalendars, requestAccess } from '../lib/deviceCalendar';
 import { exportAll } from '../state/calendarSync';
 import { useStore } from '../state/store';
 import { Body, Button, Card, Divider, Row } from './components';
 import { useCardTheme } from './theme';
 
-const say = (title: string, msg?: string) => (Platform.OS === 'web' ? undefined : Alert.alert(title, msg));
+const say = (title: string, msg?: string) => (Platform.OS === 'web' ? undefined : alert(title, msg));
 
 /**
  * Apple Calendar sync: connect, pick which phone calendars show up in

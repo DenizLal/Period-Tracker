@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../ui/Text';
 import { addDays, diffDays, formatDay, startOfWeek } from '../../lib/dates';
 import { GOAL_LABEL, suggestWorkout, tipsFor } from '../../lib/tips';
 import { removeFromDevice } from '../../state/calendarSync';

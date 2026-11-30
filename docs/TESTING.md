@@ -37,6 +37,7 @@ You'll run the app through **Expo Go**, a free app that opens apps still in deve
 - **Reminders** tab: pills, supplements and anything else, every day or only on chosen days, at one or more times. Tick them off when done. They only show in the Calendar if you switch on *Show reminders in Calendar*.
 - **Cycle** tab: a calendar with only your cycle on it.
 - **Reminders** tab also has a **To-do** list, and **Food** has a **Shopping list**: type, press Enter, tick off.
+- **Language**: English, Deutsch, Українська or Türkçe. The app starts in the phone's language (if it's one of these) and can be changed on the first setup screen or in Settings → Language.
 - Forgot what something means? Settings → **How AllTrack works** explains every page, color and symbol. The color styles are under Settings → **Appearance**.
 
 ## Known limits of this test version

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Text';
 import { ISODate, addMonths, formatNumeric, fromISO, monthGrid, monthTitle, startOfMonth, today } from '../lib/dates';
 import { tap } from './components';
 import { Pager } from './Pager';

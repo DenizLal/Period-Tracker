@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Switch, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { addMinutes } from '../state/useAgenda';
 import { today } from '../lib/dates';
 import { KIND_DEFAULT_TITLE, KIND_LABEL, ReminderKind, Repeat, WEEKDAY_SHORT, WEEK_ORDER } from '../lib/reminders';

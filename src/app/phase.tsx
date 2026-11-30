@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../ui/Text';
 import type { Phase } from '../lib/cycle';
 import { PHASE_INFO } from '../lib/phases';
 import { tipsFor } from '../lib/tips';

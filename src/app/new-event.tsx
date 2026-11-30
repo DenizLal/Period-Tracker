@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Switch, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { addDays, formatDay, today } from '../lib/dates';
 import { pushEvent, removeFromDevice } from '../state/calendarSync';
 import { addMinutes } from '../state/useAgenda';

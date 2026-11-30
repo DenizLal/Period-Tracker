@@ -1,11 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import { Text, useLang } from './Text';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { addDays, formatDay } from '../lib/dates';
 import { orbColors } from '../lib/orbColors';
 import { PHASE_INFO } from '../lib/phases';
 import type { RingModel } from '../lib/ring';
+import { tr } from '../i18n';
 import { headFont, labelFont } from './components';
 import { useTheme } from './theme';
 
@@ -39,6 +41,8 @@ export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressC
   const gap = Math.min(1.6, step * 0.25);
   const todayDay = model.days.find((d) => d.isToday) ?? model.days[model.days.length - 1];
   const info = PHASE_INFO[todayDay.phase === 'none' ? 'luteal' : todayDay.phase];
+  // Size the phase name by its length in the chosen language ("Lutealphase", "Лютеїнова" …).
+  const phaseName = tr(info.name, useLang());
   const marker = polar((todayDay.day - 0.5) * step);
   // Today's calendar date sits just outside the ring, next to the marker.
   const todayAngle = (todayDay.day - 0.5) * step;
@@ -124,8 +128,10 @@ export function CycleRing({ model, onPressCenter }: { model: RingModel; onPressC
       >
         <Text style={[{ color: t.muted, fontSize: 11 }, labelFont(t)]}>CYCLE DAY {todayDay.day}</Text>
         <Text
-          style={[{ color: orbs || t.calendarStyle === 'soft' ? t.text : t.phase[todayDay.phase], fontSize: (info.name.length > 10 ? 19 : 24) + (t.font.head ? 8 : 0), textAlign: 'center' }, headFont(t), !t.font.head && { fontWeight: '800' }]}
-          numberOfLines={2}
+          style={[{ color: orbs || t.calendarStyle === 'soft' ? t.text : t.phase[todayDay.phase], fontSize: (phaseName.length > 12 ? 15 : phaseName.length > 9 ? 17 : phaseName.length > 7 ? 20 : 24) + (t.font.head ? 4 : 0), textAlign: 'center', maxWidth: 124 }, headFont(t), !t.font.head && { fontWeight: '800' }]}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          numberOfLines={1}
         >
           {info.name}
         </Text>

@@ -8,11 +8,13 @@ import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { AppState, Platform, Text, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { dayInfo } from '../lib/cycle';
 import { addDays, setDateOrder } from '../lib/dates';
+import { setLanguage } from '../i18n';
 import { rescheduleAll } from '../lib/notifications';
 import { useStore } from '../state/store';
 import { useCycle } from '../state/useCycle';
@@ -96,7 +98,9 @@ export default function RootLayout() {
   });
   const t = useTheme();
   // Apply the chosen date format before anything renders.
-  setDateOrder(useStore((s) => s.settings.dateOrder));
+  const lang = useStore((s) => s.settings.language ?? 'en');
+  setDateOrder(useStore((s) => s.settings.dateOrder), lang);
+  setLanguage(lang);
   if (!hydrated || !fontsLoaded) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

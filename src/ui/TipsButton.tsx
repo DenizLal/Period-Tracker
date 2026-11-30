@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text } from './Text';
 import type { Tip } from '../lib/tips';
 import { TipCard } from './components';
 import { radius, useTheme } from './theme';

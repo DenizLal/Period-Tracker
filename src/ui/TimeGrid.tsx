@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Text } from './Text';
 import type { DayInfo } from '../lib/cycle';
 import { ISODate, addDays, formatDay, fromISO } from '../lib/dates';
 import { layoutDay } from '../lib/timeGrid';

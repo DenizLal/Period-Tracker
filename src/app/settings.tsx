@@ -1,9 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { alert } from '../ui/alert';
 import React, { useState } from 'react';
 import { router } from 'expo-router';
-import { Alert, Platform, Pressable, Switch, Text } from 'react-native';
+import { Platform, Pressable, Switch } from 'react-native';
+import { Text } from '../ui/Text';
 import { requestPermission } from '../lib/notifications';
+import { LANGS } from '../i18n';
 import { TabKey, pillReminder, useStore } from '../state/store';
 import { Body, Button, Card, Chip, ChipRow, Divider, IconName, Row, SectionLabel } from '../ui/components';
 import { Field, ModalScreen } from '../ui/Modal';
@@ -18,7 +21,7 @@ import { addDays, formatNumeric, today } from '../lib/dates';
 /** Alert-based confirm on phones; runs directly on web, where Alert has no buttons. */
 function confirm(title: string, message: string, label: string, action: () => void) {
   if (Platform.OS === 'web') return action();
-  Alert.alert(title, message, [
+  alert(title, message, [
     { text: 'Cancel', style: 'cancel' },
     { text: label, style: 'destructive', onPress: action },
   ]);
@@ -72,6 +75,15 @@ export default function Settings() {
             <ThemePicker />
           </>
         ) : null}
+      </Card>
+
+      <SectionLabel>Language</SectionLabel>
+      <Card>
+        <ChipRow>
+          {LANGS.map((l) => (
+            <Chip key={l.id} label={l.label} selected={(s.language ?? 'en') === l.id} onPress={() => updateSettings({ language: l.id })} />
+          ))}
+        </ChipRow>
       </Card>
 
       <SectionLabel>Help</SectionLabel>
@@ -238,7 +250,7 @@ export default function Settings() {
           onChange={async (v) => {
             if (!v) return updateSettings({ faceIdLock: false });
             const ok = (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync());
-            if (!ok) return Alert.alert('Face ID or a passcode is not set up on this phone.');
+            if (!ok) return alert('Face ID or a passcode is not set up on this phone.');
             const res = await LocalAuthentication.authenticateAsync({ promptMessage: 'Turn on Face ID lock' });
             if (res.success) updateSettings({ faceIdLock: true });
           }}

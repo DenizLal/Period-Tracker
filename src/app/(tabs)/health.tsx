@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../ui/Text';
 import { FIGO_MAX, FIGO_MIN, averagePeriodLength, cycleLengths, naturalPeriods } from '../../lib/cycle';
 import { diffDays, formatDay, formatRange } from '../../lib/dates';
 import { tipsFor } from '../../lib/tips';

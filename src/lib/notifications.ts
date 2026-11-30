@@ -10,6 +10,7 @@ import type { Prediction } from './cycle';
 import { ISODate, addDays, formatRange, fromISO, today } from './dates';
 import type { Settings, Workout } from '../state/store';
 import { Reminder, occursOn } from './reminders';
+import { tr } from '../i18n';
 import { workoutTitle } from './workoutTypes';
 
 export const notificationsSupported = Platform.OS === 'ios' || Platform.OS === 'android';
@@ -56,15 +57,15 @@ export async function rescheduleAll(plan: Plan): Promise<void> {
   const { settings } = plan;
   const jobs: Promise<string>[] = [];
   const daily = (title: string, body: string, time: string) =>
-    jobs.push(Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, ...hm(time) } }));
+    jobs.push(Notifications.scheduleNotificationAsync({ content: { title: tr(title), body: tr(body) }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, ...hm(time) } }));
   const once = (title: string, body: string, when: Date) => {
     if (when.getTime() > Date.now()) {
-      jobs.push(Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when } }));
+      jobs.push(Notifications.scheduleNotificationAsync({ content: { title: tr(title), body: tr(body) }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when } }));
     }
   };
 
   const weekly = (title: string, body: string, weekday: number, time: string) =>
-    jobs.push(Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday, ...hm(time) } }));
+    jobs.push(Notifications.scheduleNotificationAsync({ content: { title: tr(title), body: tr(body) }, trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday, ...hm(time) } }));
 
   // Pills, supplements and other reminders from the Reminders tab.
   for (const r of plan.reminders) {

@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CycleMode } from '../lib/cycle';
 import { ISODate, addDays, today } from '../lib/dates';
 import { requestPermission } from '../lib/notifications';
 import type { Goal } from '../lib/tips';
+import { LANGS } from '../i18n';
 import { TabKey, pillReminder, useStore } from '../state/store';
 import { Backdrop, Body, Button, Card, Chip, ChipRow, Row } from '../ui/components';
 import { DateField } from '../ui/DateField';
@@ -32,6 +34,7 @@ export default function Onboarding() {
   const [nutrition, setNutrition] = useState<NutritionProfile>(DEFAULT_PROFILE);
   const [wantsPlan, setWantsPlan] = useState(true);
   const guideDone = useStore((s) => s.guide.done);
+  const lang = useStore((s) => s.settings.language);
   const STEPS = tabs.food ? 5 : 4;
 
   const startGuide = () => {
@@ -77,6 +80,12 @@ export default function Onboarding() {
   const pages = [
     // 0. Welcome
     <View key="welcome" style={{ gap: 16 }}>
+      {/* Language first, so everything after it is readable */}
+      <ChipRow>
+        {LANGS.map((l) => (
+          <Chip key={l.id} label={l.label} selected={(lang ?? 'en') === l.id} onPress={() => useStore.getState().updateSettings({ language: l.id })} />
+        ))}
+      </ChipRow>
       <Text style={{ fontSize: 44 }}>🌸</Text>
       <Text style={{ color: t.text, fontSize: 34, fontWeight: '800', letterSpacing: -0.5 }}>{guideDone ? "Let's set up your tracker" : 'Welcome to AllTrack'}</Text>
       <Body muted style={{ fontSize: 17, lineHeight: 24 }}>

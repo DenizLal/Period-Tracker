@@ -2,6 +2,7 @@
  * Calendar-date helpers. Dates are stored as local "YYYY-MM-DD" strings so
  * a period logged on the 3rd stays on the 3rd regardless of time zone.
  */
+import { Lang, localeFor } from '../i18n';
 export type ISODate = string;
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -76,9 +77,10 @@ export type DateOrder = 'dmy' | 'mdy';
 let order: DateOrder = 'dmy';
 let locale = 'en-GB';
 
-export function setDateOrder(o: DateOrder) {
+/** Sets the date order and the language used for month and weekday names. */
+export function setDateOrder(o: DateOrder, lang: Lang = 'en') {
   order = o;
-  locale = o === 'mdy' ? 'en-US' : 'en-GB';
+  locale = localeFor(lang, o === 'mdy');
 }
 
 export function getDateOrder(): DateOrder {

@@ -2,6 +2,7 @@
  * Reminders for pills, supplements and anything else: once, every day, or on
  * chosen weekdays, at one or more times. "Done" is kept per date and time.
  */
+import { tr } from '../i18n';
 import { ISODate, addDays, diffDays, formatDay, fromISO } from './dates';
 
 export type ReminderKind = 'pill' | 'supplement' | 'other';
@@ -67,7 +68,8 @@ export function scheduleLabel(r: Reminder, fmtTime: (t: string) => string = (t) 
   if (r.repeat === 'daily') return `Every day · ${times}`;
   if (r.repeat === 'interval') return `${(r.every ?? 2) === 2 ? 'Every other day' : `Every ${r.every} days`} · ${times}`;
   const days = WEEK_ORDER.filter((d) => r.weekdays?.includes(d));
-  const dayText = days.length === 7 ? 'Every day' : days.length === 0 ? 'No days chosen' : days.map((d) => WEEKDAY_SHORT[d]).join(', ');
+  // Day names are translated here, because the whole line has no fixed words to match.
+  const dayText = days.length === 7 ? tr('Every day') : days.length === 0 ? tr('No days chosen') : days.map((d) => tr(WEEKDAY_SHORT[d])).join(', ');
   return `${dayText} · ${times}`;
 }
 

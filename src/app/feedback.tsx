@@ -1,7 +1,8 @@
 import Constants from 'expo-constants';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Platform, Share, Text } from 'react-native';
+import { Platform, Share } from 'react-native';
+import { Text } from '../ui/Text';
 import { today } from '../lib/dates';
 import { useStore } from '../state/store';
 import { Card, Chip, ChipRow, SectionLabel } from '../ui/components';

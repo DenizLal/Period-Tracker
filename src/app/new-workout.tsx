@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text, TextInput } from '../ui/Text';
 import { addDays, formatDay, today } from '../lib/dates';
 import { toMinutes } from '../lib/timeGrid';
 import { addMinutes } from '../state/useAgenda';

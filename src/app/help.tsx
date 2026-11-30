@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { useStore } from '../state/store';
 import { Button, Card, SectionLabel } from '../ui/components';
 import { GUIDE_STEPS } from '../ui/GuideOverlay';

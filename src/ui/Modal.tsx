@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TextInputProps, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInputProps, View } from 'react-native';
+import { Text, TextInput } from './Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Backdrop, Button } from './components';
 import { radius, useTheme } from './theme';
