@@ -49,6 +49,7 @@ export default function WorkoutScreen() {
     <Screen>
       <Header subtitle={goals.length === 1 ? `Goal: ${GOAL_LABEL[goals[0]]}` : `${goals.length} goals`} title="Workout" />
 
+      {!workouts.some(w => w.date === today && w.done) && <Button kind="soft" icon={log?.restDay ? 'checkmark-circle' : 'ellipse-outline'} label="Rest day" onPress={() => useStore.getState().updateLog(today, {restDay: !log?.restDay})} />}
       <Card>
         <Row icon="sparkles" iconColor={ct.success} title={`Today: ${s.title}`} subtitle={s.detail} />
         <Text style={{ color: ct.muted, fontSize: 12 }}>Based on your energy and pain today. Feel strong? Go for it, in any phase.</Text>

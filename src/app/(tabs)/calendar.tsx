@@ -276,6 +276,7 @@ function openItem(i: AgendaItem) {
 
 function DayDetail({ date, info, agenda, onPressItem }: { date: ISODate; info: ReturnType<typeof useCycle>['info']; agenda: ReturnType<typeof useAgenda>; onPressItem: (i: AgendaItem) => void }) {
   const t = useCardTheme();
+  const hasSleep = useStore(s => s.sessions.some(entry => entry.date === date));
   const di = info(date);
   const log = useStore((s) => s.logs[date]);
   const meals = useStore((s) => s.meals);
@@ -311,6 +312,7 @@ function DayDetail({ date, info, agenda, onPressItem }: { date: ISODate; info: R
         />
       ))}
       {logged.length ? <Row icon="happy-outline" iconColor={t.accent} title="Logged" subtitle={logged.join(' · ')} onPress={() => router.push(`/day/${date}`)} /> : null}
+      {hasSleep && <Row icon="moon-outline" title="Sleep" onPress={() => router.push('/sleep')} />}
       {kcal ? <Row icon="restaurant-outline" iconColor={t.warning} title={`${kcal} kcal eaten`} onPress={() => router.push('/food')} /> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button kind="soft" icon="add" label="Plan" style={{ flex: 1 }} onPress={() => router.push(`/new-event?date=${date}`)} />

@@ -29,7 +29,7 @@ export default function Onboarding() {
   const [lastPill, setLastPill] = useState<ISODate | undefined>();
   const [lastPeriod, setLastPeriod] = useState<ISODate | undefined>();
   const [periodDays, setPeriodDays] = useState(5);
-  const [tabs, setTabs] = useState<Record<TabKey, boolean>>({ calendar: true, health: true, workout: true, food: true, reminders: true });
+  const [tabs, setTabs] = useState<Record<TabKey, boolean>>({ calendar: true, health: true, workout: true, food: true, reminders: true, sleep: true, insights: true });
   const [goals, setGoals] = useState<Goal[]>([]);
   const [nutrition, setNutrition] = useState<NutritionProfile>(DEFAULT_PROFILE);
   const [wantsPlan, setWantsPlan] = useState(true);
@@ -161,6 +161,8 @@ export default function Onboarding() {
             ['health', 'water-outline', 'Cycle tracking'],
             ['workout', 'barbell-outline', 'Workouts'],
             ['food', 'nutrition-outline', 'Food & water'],
+            ['sleep', 'moon-outline', 'Sleep'],
+            ['insights', 'analytics-outline', 'Insights'],
             ['reminders', 'alarm-outline', 'Reminders, pills & supplements'],
           ] as const
         ).map(([k, icon, label]) => (

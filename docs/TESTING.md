@@ -49,3 +49,24 @@ You'll run the app through **Expo Go**, a free app that opens apps still in deve
 - "Something went wrong" in Expo Go: shake the phone and choose **Reload**.
 - QR code doesn't work: make sure the Command Prompt is still running and shows no red errors.
 - Send a screenshot of any error. That's the fastest way for it to get fixed.
+
+## Sleep and Insights
+
+Use the feature branch with an SDK 58 compatible Expo Go. Install with
+`npm ci`, start with `npx expo start`, and scan the QR code on the same Wi-Fi.
+Enable Sleep and Insights in Settings. Log an overnight session against the
+wake-up date. Choose each clock time and its date. Separate awakening durations with
+commas. During a repeated clock hour enable UTC offsets and enter a dated
+time as YYYY-MM-DD HH:MM with an offset such as
++02:00 or +01:00. Check the duration, edit the entry, and reopen the app.
+Try a nap on the same date and check the Calendar day detail.
+
+In Insights choose a range and two measures. Select a lag to align the first
+measure with the outcome one or two calendar days later. The graph shows
+paired observations. Tap a point to inspect it. Export shares the comparison
+on iOS and downloads a text report on web. Reports can include sensitive data.
+Rank correlations use tied ranks. A sign test across informative calendar
+weeks checks directional consistency, with Bonferroni correction across
+variable pairs and lags. Adjacent weeks may still be dependent. Changing
+ranges is exploratory. Nutrition totals describe recorded meals. Morning
+energy is self-rated. Device imports and sleep stages are outside this release.

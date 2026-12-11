@@ -37,6 +37,8 @@ const TAB_ROWS: { key: TabKey; icon: IconName; title: string }[] = [
   { key: 'health', icon: 'water-outline', title: 'Cycle' },
   { key: 'workout', icon: 'barbell-outline', title: 'Workout' },
   { key: 'food', icon: 'nutrition-outline', title: 'Food' },
+  { key: 'sleep', icon: 'moon-outline', title: 'Sleep' },
+  { key: 'insights', icon: 'analytics-outline', title: 'Insights' },
   { key: 'reminders', icon: 'alarm-outline', title: 'Reminders' },
 ];
 
