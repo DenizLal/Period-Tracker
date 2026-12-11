@@ -88,6 +88,8 @@ export const GUIDE_STEPS: Step[] = [
     body: 'Log your period with one tap. The cycle calendar shows only your cycle; tap a day to log it. Below are your next periods as ranges, how regular your cycle is, and tips for this phase.',
     route: '/health',
   },
+  { title: 'Sleep', body: 'Record sleep on the wake-up date. Include the date for each time.', route: '/sleep' },
+  { title: 'Insights', body: 'Compare logged observations over time. Associations can have other explanations.', route: '/insights' },
   {
     title: 'Make it yours',
     body: 'Tap the gear on Today for Settings: Appearance (5 color styles), which tabs you see, your own categories, reminders, Apple Calendar sync and Face ID. "How AllTrack works" in Settings explains everything again any time.',

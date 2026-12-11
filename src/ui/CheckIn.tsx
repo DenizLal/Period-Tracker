@@ -92,9 +92,9 @@ export function CheckIn({ date, phase, compact }: { date: ISODate; phase?: Phase
   const flow = (
     <Group key="flow" label="Bleeding">
       <ChipRow>
-        <Chip label="None" selected={!log.flow} onPress={() => updateLog(date, { flow: undefined })} color={t.muted} />
+        <Chip label="None" selected={!!log.noBleeding && !log.flow} onPress={() => updateLog(date, { flow: undefined, noBleeding: !log.noBleeding })} color={t.muted} />
         {FLOWS.map((f) => (
-          <Chip key={f.value} label={f.label} selected={log.flow === f.value} color={t.phase.period} onPress={() => updateLog(date, { flow: log.flow === f.value ? undefined : f.value })} />
+          <Chip key={f.value} label={f.label} selected={log.flow === f.value} color={t.phase.period} onPress={() => updateLog(date, { noBleeding: undefined, flow: log.flow === f.value ? undefined : f.value })} />
         ))}
       </ChipRow>
     </Group>
@@ -137,6 +137,7 @@ export function CheckIn({ date, phase, compact }: { date: ISODate; phase?: Phase
   const symptoms = (
     <Group key="symptoms" label="Symptoms">
       <ChipRow>
+        <Chip label="Symptom-free day" selected={log.symptomFree} onPress={() => updateLog(date,{ symptoms: [], symptomFree: !log.symptomFree })} />
         {[...SYMPTOMS, ...customSymptoms].map((m) => (
           <Chip key={m} label={m} selected={log.symptoms?.includes(m)} onPress={() => toggle(date, 'symptoms', m)} />
         ))}

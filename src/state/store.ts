@@ -1,3 +1,4 @@
+import type { SleepSession } from '../lib/sleep';
 import { Reminder, doneKey, pruneDone } from '../lib/reminders';
 import { Lang, isLang } from '../i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -10,9 +11,12 @@ import type { NutritionProfile } from '../lib/nutrition';
 import type { Flow } from '../lib/periods';
 import type { Goal } from '../lib/tips';
 
-export type TabKey = 'calendar' | 'health' | 'workout' | 'food' | 'reminders';
+export type TabKey = 'calendar' | 'health' | 'workout' | 'food' | 'reminders' | 'sleep' | 'insights';
 
 export type DayLog = {
+  restDay?: boolean;
+  symptomFree?: boolean;
+  noBleeding?: boolean;
   flow?: Flow;
   /** 0 = none … 4 = severe */
   pain?: number;
@@ -118,6 +122,7 @@ export type Settings = {
   calendarShowReminders?: boolean;
   /** Look of the app; see src/ui/theme.ts */
   theme: 'plum' | 'aura' | 'glow' | 'pinkglass' | 'plumglass';
+  sleepGoal?: number;
   tabs: Record<TabKey, boolean>;
   mode: CycleMode;
   lastPillDate?: ISODate;
@@ -178,7 +183,7 @@ export const DEFAULT_SETTINGS: Settings = {
   customSymptoms: [],
   customWorkoutTypes: [],
   categories: DEFAULT_CATEGORIES,
-  tabs: { calendar: true, health: true, workout: true, food: true, reminders: true },
+  tabs: { calendar: true, health: true, workout: true, food: true, reminders: true, sleep: true, insights: true },
   mode: 'natural',
   goals: ['general'],
   modules: { fertility: true, pillReminder: false, supplements: false, sexLog: false, lhTests: false, temperature: false },
@@ -203,6 +208,7 @@ type UserData = {
   settings: Settings;
   logs: Record<ISODate, DayLog>;
   events: CalEvent[];
+  sessions: SleepSession[];
   workouts: Workout[];
   meals: Meal[];
   reminders: Reminder[];
@@ -219,6 +225,8 @@ type State = UserData & {
 type Actions = {
   updateSettings: (patch: Partial<Settings>) => void;
   updateModules: (patch: Partial<Settings['modules']>) => void;
+  saveSession: (entry: SleepSession) => void;
+  deleteSession: (id: string) => void;
   setTab: (tab: TabKey, on: boolean) => void;
   updateLog: (date: ISODate, patch: Partial<DayLog>) => void;
   toggleInList: (date: ISODate, key: 'mood' | 'symptoms' | 'supplementsTaken', value: string) => void;
@@ -256,6 +264,7 @@ const initial: State = {
   settings: DEFAULT_SETTINGS,
   logs: {},
   events: [],
+  sessions: [],
   workouts: [],
   meals: [],
   reminders: [],
@@ -274,6 +283,8 @@ export const useStore = create<State & Actions>()(
       ...initial,
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       updateModules: (patch) => set((s) => ({ settings: { ...s.settings, modules: { ...s.settings.modules, ...patch } } })),
+      saveSession: (entry) => set(s => ({ sessions: [...s.sessions.filter(x => x.id !== entry.id), entry] })),
+      deleteSession: (id) => set(s => ({ sessions: s.sessions.filter(x => x.id !== id) })),
       setTab: (tab, on) => set((s) => ({ settings: { ...s.settings, tabs: { ...s.settings.tabs, [tab]: on } } })),
       updateLog: (date, patch) =>
         set((s) => {
@@ -285,7 +296,7 @@ export const useStore = create<State & Actions>()(
       toggleInList: (date, key, value) => {
         const list = get().logs[date]?.[key] ?? [];
         const next = list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
-        get().updateLog(date, { [key]: next });
+        get().updateLog(date, { [key]: next, ...(key === 'symptoms' ? { symptomFree: undefined } : {}) });
       },
       addEvent: (e) => {
         const ev = { ...e, id: uid() };
@@ -333,7 +344,7 @@ export const useStore = create<State & Actions>()(
       startGuide: () =>
         set((s) => ({
           // Keep the user's real data safe if the tour is replayed later.
-          guideBackup: s.settings.onboarded ? { settings: s.settings, logs: s.logs, events: s.events, workouts: s.workouts, meals: s.meals, reminders: s.reminders, todos: s.todos, shopping: s.shopping } : undefined,
+          guideBackup: s.settings.onboarded ? { sessions: s.sessions, settings: s.settings, logs: s.logs, events: s.events, workouts: s.workouts, meals: s.meals, reminders: s.reminders, todos: s.todos, shopping: s.shopping } : undefined,
           ...practiceData(),
           settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme, language: s.settings.language, onboarded: true, nutrition: PRACTICE_NUTRITION },
           guide: { active: true, step: 0, done: false, baseline: undefined },
@@ -344,6 +355,8 @@ export const useStore = create<State & Actions>()(
         set((s) => ({
           // Practice data is thrown away; real data comes back, or setup starts fresh.
           ...(s.guideBackup ?? { ...initial, settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme, language: s.settings.language } }),
+          ...(s.guideBackup && { settings: { ...s.guideBackup.settings, tabs: { ...DEFAULT_SETTINGS.tabs, ...s.guideBackup.settings.tabs } } }),
+          sessions: s.guideBackup?.sessions ?? [],
           guideBackup: undefined,
           guide: { active: false, step: 0, done: true },
         })),
@@ -434,5 +447,5 @@ function practiceData(): Omit<State, 'settings' | 'guide'> {
     { id: uid(), title: 'Greek yogurt', done: false },
     { id: uid(), title: 'Lentils', done: true },
   ];
-  return { logs, workouts, events, meals, reminders, todos, shopping };
+  return { sessions: [], logs, workouts, events, meals, reminders, todos, shopping };
 }
