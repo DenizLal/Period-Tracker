@@ -28,6 +28,10 @@ export function ticket(name: string, expires = Date.now() + lifetime * 1000) {
 
 export function account(request: Request) {
   const value = request.headers.get('cookie')?.split(/;\s*/).find(part => part.startsWith(cookie + '='))?.slice(cookie.length + 1);
+  return verifyTicket(value);
+}
+
+export function verifyTicket(value?: string) {
   if (!value) return '';
   const [name, expiration] = value.split('.');
   const expires = Number(expiration);

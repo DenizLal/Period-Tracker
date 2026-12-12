@@ -1,7 +1,7 @@
 import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { backupPrefix, datesFor, validDate } from '../server/backups';
-import { account, cookie, derive, lifetime, matches, owner, ticket, username } from '../server/accounts';
+import { account, cookie, derive, lifetime, matches, owner, ticket, username, verifyTicket } from '../server/accounts';
 
 const credentialPath = (name: string) => 'credentials/' + derive('user:' + name).toString('hex') + '.bin';
 
@@ -40,19 +40,23 @@ export default {
   async fetch(request: Request) {
     if (!process.env.ALLTRACK_PASSWORD?.trim() || !process.env.ALLTRACK_SECRET) return reply(null, 503);
     const url = new URL(request.url);
-    if (request.method !== 'GET' && request.headers.get('origin') !== url.origin) return reply(null, 403);
+    const mobile = request.headers.get('x-alltrack-client') === 'mobile';
+    const origin = request.headers.get('origin');
+    if (mobile && origin && origin !== url.origin) return reply(null, 403);
+    if (!mobile && request.method !== 'GET' && origin !== url.origin) return reply(null, 403);
     if (request.method === 'POST' && request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')) {
       const form = new URLSearchParams(await request.text());
       const name = username(form.get('name'));
       try {
-        if (!await authenticate(name, form.get('password') ?? '')) return redirect('', '/?retry=1');
+        if (!await authenticate(name, form.get('password') ?? '')) return mobile ? reply(null, 401) : redirect('', '/?retry=1');
       } catch {
         return reply(null, 503);
       }
-      return redirect(ticket(name));
+      return mobile ? reply({ name, token: ticket(name) }) : redirect(ticket(name));
     }
 
-    const name = account(request);
+    const bearer = request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
+    const name = mobile ? verifyTicket(bearer) : account(request);
     if (!name) return reply(null, 401);
     const path = 'diaries/' + derive('path:' + name).toString('hex') + '.bin';
     try {

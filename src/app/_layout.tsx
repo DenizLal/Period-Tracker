@@ -21,6 +21,7 @@ import { useCycle } from '../state/useCycle';
 import { Button } from '../ui/components';
 import { GuideOverlay } from '../ui/GuideOverlay';
 import { SyncNotice } from '../ui/Account';
+import { useAccount } from '../state/cloud';
 import { useTheme } from '../ui/theme';
 
 /** True once saved data has been loaded from the phone. */
@@ -86,6 +87,7 @@ function LockGate({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout() {
   const hydrated = useHydrated();
+  const needsLogin = useAccount(state => state.status === 'login' || (Platform.OS !== 'web' && !state.name));
   // Fonts used by the themes (bundled with the app, so this is quick).
   const [fontsLoaded] = useFonts({
     CormorantGaramond_500Medium,
@@ -102,7 +104,7 @@ export default function RootLayout() {
   const lang = useStore((s) => s.settings.language ?? 'en');
   setDateOrder(useStore((s) => s.settings.dateOrder), lang);
   setLanguage(lang);
-  if (!hydrated || !fontsLoaded) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><SyncNotice /></View>;
+  if (!hydrated || !fontsLoaded || needsLogin) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><SyncNotice /></View>;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>

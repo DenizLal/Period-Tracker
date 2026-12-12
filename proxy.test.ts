@@ -19,6 +19,33 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+it('keeps bearer authentication separate from browser sessions', async () => {
+  vi.stubEnv('ALLTRACK_PASSWORD', 'example');
+  vi.stubEnv('ALLTRACK_SECRET', 'testing');
+  const url = 'https://example.test/api/account';
+  const mobile = { 'x-alltrack-client': 'mobile' };
+  const body = new URLSearchParams({ name: 'alltrack', password: 'example' });
+  const login = await api.fetch(new Request(url, { method: 'POST', headers: mobile, body }));
+  expect(login.headers.has('set-cookie')).toBe(false);
+  const { token } = await login.json();
+  expect(verifyMobile(token)).toBe(true);
+  async function check(headers: Record<string, string>) {
+    const result = await api.fetch(new Request(url, {
+      method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'save', name: 'other' }),
+    }));
+    return result.status;
+  }
+  function verifyMobile(value: string) {
+    return typeof value === 'string' && value.startsWith('alltrack.');
+  }
+  expect(await check({ ...mobile, cookie: cookie + '=' + token })).toBe(401);
+  expect(await check({ ...mobile, authorization: 'Bearer invalid' })).toBe(401);
+  expect(await check({ ...mobile, authorization: 'Bearer ' + token })).toBe(403);
+  expect((await api.fetch(new Request(url, { method: 'POST', headers: { ...mobile, origin: 'https://other.test' }, body }))).status).toBe(403);
+  expect((await api.fetch(new Request(url, { method: 'POST', body }))).status).toBe(403);
+});
+
 it.each(['/', '/sleep', '/_expo/static/js/web/entry.js', '/assets/icon.png'])('protects %s', (path) => {
   const url = 'https://example.test' + path;
   vi.stubEnv('ALLTRACK_PASSWORD', undefined);

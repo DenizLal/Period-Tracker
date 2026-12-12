@@ -1,7 +1,8 @@
 import { create } from 'zustand';
+import { mobile, prepareLoad, prepareSave, requestDiary } from './transport';
 
-export const cloudEnabled = process.env.EXPO_PUBLIC_ACCOUNT_SYNC === '1' && typeof window !== 'undefined';
-type Status = 'loading' | 'saved' | 'saving' | 'error' | 'conflict' | 'unavailable';
+export const cloudEnabled = mobile || (process.env.EXPO_PUBLIC_ACCOUNT_SYNC === '1' && typeof window !== 'undefined');
+type Status = 'loading' | 'saved' | 'saving' | 'error' | 'conflict' | 'unavailable' | 'login';
 export const useAccount = create<{ name: string; status: Status }>(() => ({ name: '', status: 'loading' }));
 let revision: string | null = null;
 let latest: string | null = null;
@@ -10,11 +11,11 @@ let saving = false;
 let timer: ReturnType<typeof setTimeout>;
 
 export async function accountRequest(action: string, fields: Record<string, unknown> = {}) {
-  return fetch('/api/account', {
+  return requestDiary({
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action, name: useAccount.getState().name, ...fields }),
-    keepalive: action === 'save' && JSON.stringify(fields).length < 15000,
+    keepalive: !mobile && action === 'save' && JSON.stringify(fields).length < 15000,
   });
 }
 
@@ -35,13 +36,17 @@ export function parseDiary(text: string) {
 
 export async function flush() {
   clearTimeout(timer);
-  if (saving || !pending || useAccount.getState().status === 'conflict') return;
+  if (saving || !pending || ['conflict', 'login'].includes(useAccount.getState().status)) return;
   saving = true;
   useAccount.setState({ status: 'saving' });
   try {
     while (pending) {
       const data: string = pending;
-      const response = await accountRequest('save', { data, revision });
+      const response = await accountRequest('save', { data: await prepareSave(useAccount.getState().name, data), revision });
+      if (mobile && response.status === 401) {
+        useAccount.setState({ status: 'login' });
+        return;
+      }
       if (response.status === 409) {
         useAccount.setState({ status: 'conflict' });
         return;
@@ -63,24 +68,28 @@ export async function flush() {
 export const cloudStorage = {
   async getItem() {
     try {
-      const response = await fetch('/api/account', { cache: 'no-store' });
+      const response = await requestDiary({ cache: 'no-store' });
+      if (mobile && response.status === 401) {
+        useAccount.setState({ status: 'login' });
+        throw new Error('Sign in required');
+      }
       if (!response.ok) throw new Error();
       const record = await response.json();
       if (!record.name) throw new Error();
       if (record.data !== null) parseDiary(record.data);
-      latest = record.data;
+      latest = record.data === null ? null : await prepareLoad(record.name, record.data);
       revision = record.revision;
       useAccount.setState({ name: record.name, status: 'saved' });
       return latest;
     } catch (error) {
-      useAccount.setState({ status: 'unavailable' });
+      if (useAccount.getState().status !== 'login') useAccount.setState({ status: 'unavailable' });
       throw error;
     }
   },
   setItem(_key: string, value: string) {
     if (!useAccount.getState().name) return;
     latest = pending = value;
-    if (useAccount.getState().status === 'conflict') return;
+    if (['conflict', 'login'].includes(useAccount.getState().status)) return;
     useAccount.setState({ status: 'saving' });
     clearTimeout(timer);
     timer = setTimeout(flush, 750);
@@ -134,7 +143,30 @@ export async function restore(text: string, legacy = false) {
   if (useAccount.getState().status === 'saved') window.location.replace('/');
 }
 
-if (cloudEnabled) {
+export async function changedOnServer() {
+  if (pending || useAccount.getState().status !== 'saved') return false;
+  const before = revision;
+  const response = await requestDiary({ cache: 'no-store' });
+  if (response.status === 401 && !pending) {
+    useAccount.setState({ status: 'login' });
+    return false;
+  }
+  if (!response.ok) return false;
+  const record = await response.json();
+  return !pending && before === revision && record.revision !== revision;
+}
+
+export async function resumeSession() {
+  useAccount.setState({ status: 'saved' });
+  await flush();
+}
+
+export function unsyncedBackup() {
+  if (!pending) return '';
+  return JSON.stringify({ format: 'alltrack-1', name: useAccount.getState().name, exportedAt: new Date().toISOString(), diary: parseDiary(pending) });
+}
+
+if (cloudEnabled && !mobile) {
   window.addEventListener('storage', event => {
     if (event.key === 'alltrack-signout') window.location.reload();
   });
