@@ -1,3 +1,5 @@
+import { addDays, toISO } from './dates';
+
 export const milestones = ['bed', 'asleep', 'wake', 'rise'] as const;
 export type SleepSession = Partial<Record<(typeof milestones)[number], string>> & {
   id: string;
@@ -5,6 +7,7 @@ export type SleepSession = Partial<Record<(typeof milestones)[number], string>> 
   source: 'manual' | 'apple-health' | 'garmin' | 'fitbit';
   externalId?: string;
   nap: boolean;
+  pending?: boolean;
   awakenings: number[];
   quality?: number;
   energy?: number;
@@ -25,8 +28,7 @@ export function timestamp(input: string): string | undefined {
   const local = new Date(wall);
   const minutes = -local.getTimezoneOffset();
   if (new Date(+local + minutes * 60000).toISOString().slice(0, 16) !== wall) return;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return wall + (minutes < 0 ? '-' : '+') + pad(Math.floor(Math.abs(minutes) / 60)) + ':' + pad(Math.abs(minutes) % 60);
+  return wall + offsetFor(local);
 }
 
 export function durations(s: SleepSession) {
@@ -64,4 +66,30 @@ export function bedtimeStats(sessions: SleepSession[]) {
     clock: String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0'),
     spread: times.length < 2 ? undefined : Math.round((Math.sqrt(-2 * Math.log(r)) * 720) / Math.PI),
   };
+}
+
+export function startNight(id: string, now: Date): SleepSession {
+  const local = toISO(now) + 'T' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const bed = local + offsetFor(now);
+  return { id, bed, date: wakeDate(bed), pending: true, source: 'manual', nap: false, awakenings: [] };
+}
+
+function offsetFor(now: Date) {
+  const minutes = -now.getTimezoneOffset();
+  return (minutes < 0 ? '-' : '+') + String(Math.floor(Math.abs(minutes) / 60)).padStart(2, '0') + ':' + String(Math.abs(minutes) % 60).padStart(2, '0');
+}
+
+export function wakeDate(bed: string) {
+  return addDays(bed.slice(0, 10), Number(bed.slice(11, 13)) < 4 ? 0 : 1);
+}
+
+export function dueNight(sessions: SleepSession[], now: Date) {
+  const date = toISO(now);
+  return sessions.find(item => item.pending && item.bed && (item.date < date || (item.date === date && now.getHours() >= 4)));
+}
+
+export function finishNight(session: SleepSession): SleepSession | undefined {
+  if (!session.pending) return session;
+  if (!session.bed || !session.asleep || !session.wake || !session.quality || !validSession(session) || Date.parse(session.wake) <= Date.parse(session.asleep)) return;
+  return { ...session, pending: undefined, date: session.wake.slice(0, 10) };
 }

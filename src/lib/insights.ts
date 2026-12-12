@@ -57,7 +57,7 @@ export function observations(data: Records): Diary {
     }
   }
   const nightly = new Map<string, SleepSession[]>();
-  for (const s of data.sessions) nightly.set(s.date, [...(nightly.get(s.date) ?? []), s]);
+  for (const s of data.sessions) if (!s.pending) nightly.set(s.date, [...(nightly.get(s.date) ?? []), s]);
   for (const [date, sessions] of nightly) {
     const minutes = sessions.map((s) => durations(s).sleep);
     if (minutes.every((n) => n !== undefined))

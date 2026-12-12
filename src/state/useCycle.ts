@@ -5,6 +5,7 @@ import {
   backToRegular,
   buildContext,
   cycleAlerts,
+  calendarDayInfo,
   dayInfo,
   predictPeriods,
 } from '../lib/cycle';
@@ -28,10 +29,10 @@ export function useCycle() {
       if (l.flow === 'heavy') heavy.push(d);
     }
     const input: CycleInput = {
-      periods: derivePeriods(flow, t),
+      periods: settings.male ? [] : derivePeriods(flow, t),
       today: t,
       mode: settings.mode,
-      lastPillDate: settings.lastPillDate,
+      lastPillDate: settings.male ? undefined : settings.lastPillDate,
       birthYear: settings.birthYear,
       ovulationDates: ovulationFromLH(lh),
     };
@@ -44,8 +45,9 @@ export function useCycle() {
       predictions: predictPeriods(input, 3),
       regularity: assessRegularity(input),
       backToRegular: backToRegular(input),
-      alerts: cycleAlerts(input, heavy),
+      alerts: settings.male ? [] : cycleAlerts(input, heavy),
+      calendarInfo: (date: ISODate) => calendarDayInfo(ctx, date),
       info: (d: ISODate) => dayInfo(ctx, d),
     };
-  }, [logs, settings.mode, settings.lastPillDate, settings.birthYear, t]);
+  }, [logs, settings.male, settings.mode, settings.lastPillDate, settings.birthYear, t]);
 }

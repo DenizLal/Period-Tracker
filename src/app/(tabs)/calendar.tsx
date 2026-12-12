@@ -1,3 +1,4 @@
+import { GuideMark } from '../../ui/GuideMark';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { alert } from '../../ui/alert';
@@ -37,7 +38,8 @@ export default function CalendarScreen() {
   const [gridDay, setGridDay] = useState<ISODate>(today);
   const [gridKey, setGridKey] = useState(0);
   const [hourH, setHourH] = useState(48);
-  const showCycle = useStore((s) => s.settings.calendarShowCycle ?? true);
+  const male = useStore(state => state.settings.male);
+  const showCycle = useStore((s) => !male && (s.settings.calendarShowCycle ?? true));
   const hideFertile = !useStore((s) => s.settings.modules.fertility);
   const logs = useStore((s) => s.logs);
   // During the tour the guide sits at the bottom; lift the + button above it.
@@ -70,7 +72,7 @@ export default function CalendarScreen() {
   // Cycle colours can be switched off here; fertile days hide when fertility tracking is off.
   const info = (d: ISODate): DayInfo => {
     if (!showCycle) return { phase: 'none', predicted: false };
-    const i = cycle.info(d);
+    const i = cycle.calendarInfo(d);
     return hideFertile && (i.phase === 'fertile' || i.phase === 'ovulation') ? { ...i, phase: 'luteal' } : i;
   };
 
@@ -162,7 +164,7 @@ export default function CalendarScreen() {
           <Pressable onPress={() => goTo(today)} hitSlop={8} style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: t.cardAlt }}>
             <Text style={{ color: t.accent, fontWeight: '700', fontSize: 14 }}>Today</Text>
           </Pressable>
-          {/* Cycle colours on/off */}
+          {!male && (
           <Pressable
             onPress={() => useStore.getState().updateSettings({ calendarShowCycle: !showCycle })}
             accessibilityLabel={showCycle ? 'Hide cycle in calendar' : 'Show cycle in calendar'}
@@ -170,7 +172,7 @@ export default function CalendarScreen() {
           >
             <Ionicons name={showCycle ? 'water' : 'water-outline'} size={14} color={showCycle ? '#fff' : t.muted} />
             <Text style={{ color: showCycle ? '#fff' : t.muted, fontWeight: '700', fontSize: 12 }}>Cycle {showCycle ? 'on' : 'off'}</Text>
-          </Pressable>
+          </Pressable>)}
         </View>
         <View style={{ flexDirection: 'row', backgroundColor: t.cardAlt, borderRadius: radius.sm, padding: 3 }}>
           {ORDER.map((v) => (
@@ -185,6 +187,7 @@ export default function CalendarScreen() {
               }}
               style={{ flex: 1, paddingVertical: 7, borderRadius: 8, backgroundColor: view === v ? t.card : 'transparent', alignItems: 'center' }}
             >
+              {v === 'week' && <GuideMark step={8} />}
               <Text style={{ color: view === v ? ct.text : t.muted, fontWeight: '700', fontSize: 13, textTransform: 'capitalize' }}>{v}</Text>
             </Pressable>
           ))}
@@ -292,7 +295,7 @@ function DayDetail({ date, info, agenda, onPressItem }: { date: ISODate; info: R
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.phase[di.phase] }} />
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', flex: 1 }}>{formatDay(date, { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
       </View>
-      {PHASE_LABEL[di.phase] ? (
+      {di.phase === 'period' && di.predicted ? <Body muted>Predicted period · unconfirmed</Body> : PHASE_LABEL[di.phase] ? (
         <Body muted>
           {di.cycleDay ? `Cycle day ${di.cycleDay} · ` : ''}
           {PHASE_LABEL[di.phase]}

@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, usePathname } from 'expo-router';
 import React, { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { GuideMark, targets } from './GuideMark';
+import { today } from '../lib/dates';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuideMetrics, guideMetrics, useStore } from '../state/store';
@@ -88,11 +90,11 @@ export const GUIDE_STEPS: Step[] = [
     body: 'Log your period with one tap. The cycle calendar shows only your cycle; tap a day to log it. Below are your next periods as ranges, how regular your cycle is, and tips for this phase.',
     route: '/health',
   },
-  { title: 'Sleep', body: 'Record sleep on the wake-up date. Include the date for each time.', route: '/sleep' },
+  { title: 'Sleep', body: 'Tap Going to bed now. In the morning, complete that entry from Today or Sleep.', route: '/sleep' },
   { title: 'Insights', body: 'Compare logged observations over time. Associations can have other explanations.', route: '/insights' },
   {
     title: 'Make it yours',
-    body: 'Tap the gear on Today for Settings: Appearance (5 color styles), which tabs you see, your own categories, reminders, Apple Calendar sync and Face ID. "How AllTrack works" in Settings explains everything again any time.',
+    body: 'Tap the gear icon on Today for Settings: Appearance (5 color styles), which tabs you see, your own categories, reminders, Apple Calendar sync and Face ID. "How AllTrack works" in Settings explains everything again any time.',
     route: '/',
   },
   {
@@ -111,10 +113,19 @@ export function GuideOverlay() {
   // Minimizing applies to the current step only; the next step opens the panel again.
   const minimized = !!guide.minimized;
   const setMinimized = (v: boolean) => useStore.getState().setGuideMinimized(v);
-  const step = GUIDE_STEPS[guide.step] ?? GUIDE_STEPS[0];
+  const male = useStore(state => state.settings.male);
+  const steps = GUIDE_STEPS.map((_, index) => index).filter(index => !male || ![2, 3, 12].includes(index));
+  const position = Math.max(0, steps.indexOf(guide.step));
+  const step = GUIDE_STEPS[steps[position]];
+  const neutral: Record<number, string> = {
+    5: 'Tap a date to see its plans and workouts. Swipe to change weeks.',
+    7: 'Switch between Year, Month, Week and Day. Tap + to add a plan.',
+    10: 'Tap + next to a meal to log it. Find your shopping list below.',
+  };
+  const action = guide.step === 6 ? '/new-event' : guide.step === 9 ? '/new-workout' : guide.step === 10 ? '/new-meal' : undefined;
   // ✓ once the user did the step's task since the step began.
   const done = useStore((s) => (step.task ? step.task.done(guideMetrics(s), s.guide.baseline ?? guideMetrics(s)) : true));
-  const last = guide.step === GUIDE_STEPS.length - 1;
+  const last = position === steps.length - 1;
 
   // When a step starts, open its screen.
   useEffect(() => {
@@ -124,29 +135,30 @@ export function GuideOverlay() {
   }, [guide.active, guide.step]);
 
   if (!guide.active) return null;
-  // Over pop-up screens, shrink to a small pill so it doesn't cover the form.
-  const onTab = ['/', '/calendar', '/health', '/workout', '/food', '/reminders'].includes(pathname);
-  const small = minimized || !onTab;
+  // Keep the guide off modal forms so their buttons remain reachable.
+  const onTab = ['/', '/calendar', '/health', '/workout', '/food', '/reminders', '/sleep', '/insights'].includes(pathname);
+  if (!onTab) return null;
+
 
   const go = (n: number) => {
     tap();
-    useStore.getState().setGuideStep(n);
+    useStore.getState().setGuideStep(steps[n]);
   };
   const finish = () => {
     useStore.getState().finishGuide();
     router.replace('/onboarding');
   };
 
-  if (small) {
+  if (minimized) {
     return (
       <Pressable
         onPress={() => setMinimized(false)}
-        style={{ position: 'absolute', right: 12, bottom: insets.bottom + (onTab ? 64 : 12), flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.text, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999 }}
+        style={{ position: 'absolute', right: 12, bottom: insets.bottom + 64, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.text, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999 }}
         accessibilityLabel="Open the guide"
       >
         <Ionicons name="chevron-up" size={16} color={t.bg} />
         <Text style={{ color: t.bg, fontWeight: '700', fontSize: 13 }}>
-          Show guide {guide.step + 1}/{GUIDE_STEPS.length}
+          Show guide {position + 1}/{steps.length}
           {step.task && !done ? `: ${step.task.label}` : ''}
         </Text>
       </Pressable>
@@ -154,7 +166,7 @@ export function GuideOverlay() {
   }
 
   return (
-    <View style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 58, backgroundColor: t.text, borderRadius: radius.lg, paddingHorizontal: 16, paddingBottom: 16, gap: 10, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
+    <View style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 58, maxHeight: '62%', backgroundColor: t.text, borderRadius: radius.lg, paddingHorizontal: 16, paddingBottom: 16, gap: 10, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
       {/* Handle: tap to fold the guide down and see the screen behind it */}
       <Pressable onPress={() => setMinimized(true)} accessibilityLabel="Hide the guide" style={{ alignItems: 'center', paddingTop: 8, gap: 2 }}>
         <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: t.bg, opacity: 0.45 }} />
@@ -165,23 +177,35 @@ export function GuideOverlay() {
       </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text style={{ color: t.bg, opacity: 0.7, fontSize: 12, fontWeight: '700' }}>
-          GUIDE {guide.step + 1} / {GUIDE_STEPS.length}
+          GUIDE {position + 1} / {steps.length}
         </Text>
         <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: t.bg + '33' }}>
-          <View style={{ width: `${((guide.step + 1) / GUIDE_STEPS.length) * 100}%`, height: 3, borderRadius: 2, backgroundColor: t.accent }} />
+          <View style={{ width: `${((position + 1) / steps.length) * 100}%`, height: 3, borderRadius: 2, backgroundColor: t.accent }} />
         </View>
       </View>
-      <Text style={{ color: t.bg, fontSize: 18, fontWeight: '800' }}>{step.title}</Text>
-      <Text style={{ color: t.bg, fontSize: 14, lineHeight: 20, opacity: 0.9 }}>{step.body}</Text>
+      <ScrollView key={guide.step} style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ borderRadius: 22, padding: 8, backgroundColor: t.bg }}>
+          <Ionicons name={targets[guide.step]} size={23} color={t.accent} />
+        </View>
+        <Text style={{ flex: 1, color: t.bg, fontSize: 18, fontWeight: '800' }}>{step.title}</Text>
+      </View>
+      <Text style={{ color: t.bg, fontSize: 14, lineHeight: 20, opacity: 0.9 }}>{(male && neutral[guide.step]) || step.body}</Text>
+      {action && !done && <Pressable accessibilityRole="button" onPress={() => router.push((action + '?date=' + today()) as never)}
+        style={{ backgroundColor: t.bg, padding: 12, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <Ionicons name={targets[guide.step]} size={20} color={t.accent} />
+        <Text style={{ color: t.text, fontWeight: '700' }}>{guide.step === 6 ? 'Add event today' : guide.step === 9 ? 'Log workout today' : 'Log a meal'}</Text>
+      </Pressable>}
       {step.task ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={done ? '#5CC196' : t.bg} />
           <Text style={{ color: t.bg, fontWeight: '700' }}>{done ? 'Nice, done!' : `Try it: ${step.task.label}`}</Text>
         </View>
       ) : null}
+      </ScrollView>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {guide.step > 0 ? (
-          <Pressable onPress={() => go(guide.step - 1)} style={{ paddingVertical: 10, paddingHorizontal: 12 }}>
+        {position > 0 ? (
+          <Pressable onPress={() => go(position - 1)} style={{ paddingVertical: 10, paddingHorizontal: 12 }}>
             <Text style={{ color: t.bg, fontWeight: '700' }}>Back</Text>
           </Pressable>
         ) : (
@@ -191,16 +215,17 @@ export function GuideOverlay() {
         )}
         <View style={{ flex: 1 }} />
         {step.task && !done ? (
-          <Pressable onPress={() => go(guide.step + 1)} style={{ paddingVertical: 10, paddingHorizontal: 12 }}>
+          <Pressable onPress={() => go(position + 1)} style={{ paddingVertical: 10, paddingHorizontal: 12 }}>
             <Text style={{ color: t.bg, opacity: 0.7, fontWeight: '700' }}>Skip step</Text>
           </Pressable>
         ) : null}
         <Pressable
-          onPress={() => (last ? finish() : go(guide.step + 1))}
+          onPress={() => (last ? finish() : go(position + 1))}
           style={{ backgroundColor: t.accent, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 12, opacity: step.task && !done ? 0.5 : 1 }}
           disabled={!!step.task && !done}
         >
-          <Text style={{ color: '#fff', fontWeight: '800' }}>{last ? 'Finish & set up' : 'Next'}</Text>
+          <GuideMark step={16} />
+          <Text style={{ color: t.onAccent, fontWeight: '800' }}>{last ? 'Finish & set up' : 'Next'}</Text>
         </Pressable>
       </View>
     </View>

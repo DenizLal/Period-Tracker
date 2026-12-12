@@ -1,7 +1,7 @@
 import React from 'react';
 import { Switch, View } from 'react-native';
 import { Text, TextInput } from './Text';
-import { ACTIVITY, Activity, NutritionProfile, WeightGoal, computePlan } from '../lib/nutrition';
+import { ACTIVITY, Activity, NutritionProfile, WeightGoal, computePlan, weeklyLoss } from '../lib/nutrition';
 import { Body, Card, Chip, ChipRow, Row } from './components';
 import { radius, useCardTheme, useTheme } from './theme';
 
@@ -43,6 +43,8 @@ export function NutritionForm({ value, onChange }: { value: NutritionProfile; on
   const set = (patch: Partial<NutritionProfile>) => onChange({ ...value, ...patch });
   const valid = isProfileValid(value);
   const plan = valid ? computePlan(value) : undefined;
+  const [custom, setCustom] = React.useState(value.goal === 'lose' && ![0.25, 0.5, 0.75].includes(value.pace));
+  const [input, setInput] = React.useState(String(value.pace));
   const paces = value.goal === 'gain' ? [0.25, 0.5] : [0.25, 0.5, 0.75];
 
   return (
@@ -51,7 +53,11 @@ export function NutritionForm({ value, onChange }: { value: NutritionProfile; on
         <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>Your goal</Text>
         <ChipRow>
           {GOALS.map((g) => (
-            <Chip key={g.v} label={g.label} selected={value.goal === g.v} onPress={() => set({ goal: g.v })} />
+            <Chip key={g.v} label={g.label} selected={value.goal === g.v} onPress={() => {
+              if (value.goal === g.v) return;
+              setCustom(false);
+              set({ goal: g.v, pace: 0.5 });
+            }} />
           ))}
         </ChipRow>
         {value.goal !== 'maintain' ? (
@@ -59,9 +65,20 @@ export function NutritionForm({ value, onChange }: { value: NutritionProfile; on
             <Text style={{ color: t.muted, fontSize: 13, fontWeight: '700' }}>How fast?</Text>
             <ChipRow>
               {paces.map((p) => (
-                <Chip key={p} label={`${p.toString().replace('.', ',')} kg / week${p === 0.5 ? ' (recommended)' : ''}`} selected={value.pace === p} onPress={() => set({ pace: p })} />
+                <Chip key={p} label={`${p.toString().replace('.', ',')} kg / week${p === 0.5 ? ' (recommended)' : ''}`} selected={!custom && value.pace === p} onPress={() => { setCustom(false); set({ pace: p }); }} />
               ))}
+              {value.goal === 'lose' && <Chip label="Custom" selected={custom} onPress={() => {
+                if (!custom) setInput(String(value.pace));
+                setCustom(true);
+              }} />}
             </ChipRow>
+            {custom && value.goal === 'lose' && <>
+              <Body>Weekly weight loss (kg)</Body>
+              <TextInput accessibilityLabel="Weekly weight loss (kg)" keyboardType="decimal-pad"
+                style={{ backgroundColor: t.cardAlt, color: t.text, padding: 12, borderRadius: radius.sm, fontSize: 17 }}
+                value={input} onChangeText={text => { setInput(text); set({ pace: weeklyLoss(text) }); }} />
+              {!value.pace && <Body>Enter more than 0 and up to 1 kg per week.</Body>}
+            </>}
           </>
         ) : null}
       </Card>
@@ -95,11 +112,11 @@ export function NutritionForm({ value, onChange }: { value: NutritionProfile; on
 
       <Card>
         <Row title="Add workout calories" subtitle="Calories burned in workouts are added to your budget for that day" right={<Switch value={value.addExercise} onValueChange={(v) => set({ addExercise: v })} trackColor={{ true: t.accent }} thumbColor="#fff" />} />
-        <Row
+        {value.sex !== 'male' && <Row
           title="A little extra before my period"
           subtitle="+100 kcal in the luteal phase, when hunger and resting energy use are slightly higher"
           right={<Switch value={value.lutealFlex} onValueChange={(v) => set({ lutealFlex: v })} trackColor={{ true: t.accent }} thumbColor="#fff" />}
-        />
+        />}
       </Card>
 
       {plan ? (
@@ -137,5 +154,5 @@ export function NutritionForm({ value, onChange }: { value: NutritionProfile; on
 }
 
 export function isProfileValid(p: NutritionProfile) {
-  return p.age >= 14 && p.age <= 100 && p.heightCm >= 120 && p.heightCm <= 230 && p.weightKg >= 30 && p.weightKg <= 300;
+  return (p.goal !== 'lose' || (p.pace > 0 && p.pace <= 1)) && p.age >= 14 && p.age <= 100 && p.heightCm >= 120 && p.heightCm <= 230 && p.weightKg >= 30 && p.weightKg <= 300;
 }

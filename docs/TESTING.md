@@ -70,3 +70,14 @@ weeks checks directional consistency, with Bonferroni correction across
 variable pairs and lags. Adjacent weeks may still be dependent. Changing
 ranges is exploratory. Nutrition totals describe recorded meals. Morning
 energy is self-rated. Device imports and sleep stages are outside this release.
+
+## Guide, goals, calendar and sleep regression checks
+
+Use a fresh test profile with fictional data. Keep existing testers' diaries intact.
+
+- Start the full tour on a narrow phone. Check the highlighted control on all 17 steps, including the Insights tab and the gear icon on Today.
+- In the tour, tap Event and save a plan for today. Tap Log workout and save a workout for today. Each step should show “Nice, done!” Repeat using the guide shortcuts. Practice entries should disappear after setup.
+- Choose Male on first launch. The tour should have 14 steps and skip the cycle ring, phase colors and cycle detail. Setup should go straight to appearance and tabs.
+- Choose Lose weight → Custom. Try 0,37 and 0.37 kg per week. Reopen the plan and verify the value. Zero and values above 1 should block saving.
+- With two period starts 28 days apart and no later entry, check the original expected date after it passes. Select the dashed prediction and check for “Predicted period · unconfirmed”. A real flow entry should replace the prediction.
+- In Sleep, tap Going to bed now. Reopen Today the next morning after 04:00 local time. Complete sleep should reopen the bedtime. Enter sleep onset, wake time and quality, then save. Check that the prompt disappears and only one night appears in History.

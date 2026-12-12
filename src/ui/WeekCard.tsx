@@ -8,6 +8,7 @@ import { ISODate, addDays, diffDays, formatDay, fromISO } from '../lib/dates';
 import { AgendaItem, eventTimeLabel } from '../state/useAgenda';
 import { Card, Divider, IconName } from './components';
 import { HelpButton, useHelp } from './Help';
+import { GuideMark } from './GuideMark';
 import { Pager } from './Pager';
 import { tr } from '../i18n';
 import { useCardTheme } from './theme';
@@ -118,7 +119,7 @@ export function WeekCard({
             <Text style={{ color: t.accent, fontWeight: '700', fontSize: 13 }}>{start === today ? 'This week' : 'Back'}</Text>
           </Pressable>
         ) : null}
-        <HelpButton {...help.week} />
+        <View><GuideMark step={5} /><HelpButton {...help.week} /></View>
       </View>
 
       <Pager

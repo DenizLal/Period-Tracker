@@ -1,7 +1,9 @@
+import { GuideMark } from '../../ui/GuideMark';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { dueNight } from '../../lib/sleep';
+import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../ui/Text';
 import { ISODate, addDays, diffDays, formatDay, formatRange, monthTitle, startOfMonth, startOfWeek, today as todayISO } from '../../lib/dates';
 import { ringModel } from '../../lib/ring';
@@ -24,6 +26,14 @@ export default function Today() {
   const cycle = useCycle();
   const { today } = cycle;
   const [day, setDay] = useState<ISODate>(today);
+  const [now, setNow] = useState(() => new Date());
+  const pendingNight = useStore(state => state.settings.tabs.sleep && dueNight(state.sessions, now));
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const timer = setInterval(refresh, 60000);
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') refresh(); });
+    return () => { clearInterval(timer); listener.remove(); };
+  }, []);
   const months = useStore((s) => s.settings.tabs.calendar);
 
   // Tapping the Today tab again jumps back to today.
@@ -36,6 +46,17 @@ export default function Today() {
   // The small "How are you today?" bubble scrolls down to the check-in card.
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const pagerY = useRef(0);
+  const guideOffsets = useRef<Record<number, number>>({});
+  const guideStep = useStore(state => state.guide.active ? state.guide.step : -1);
+  useEffect(() => {
+    if (guideStep < 0) return;
+    useUi.getState().resetToday();
+    const frame = requestAnimationFrame(() => {
+      const offset = guideOffsets.current[guideStep];
+      scroll.current?.scrollTo({ y: offset == null ? 0 : Math.max(0, pagerY.current + offset - 8), animated: false });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [guideStep]);
   const checkInY = useRef(0);
   const jumpToCheckIn = () => scroll.current?.scrollTo({ y: Math.max(0, pagerY.current + checkInY.current - 8), animated: true });
 
@@ -44,8 +65,12 @@ export default function Today() {
       <Header
         subtitle={formatDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: day.slice(0, 4) !== today.slice(0, 4) ? 'numeric' : undefined })}
         title={dayLabel(day, today)}
-        right={<IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />}
+        right={<View><IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} /><GuideMark step={15} /></View>}
       />
+      {pendingNight && <Card>
+        <Body>Good morning! How did you sleep?</Body>
+        <Button icon="moon-outline" label="Complete sleep" onPress={() => router.navigate({ pathname: '/sleep', params: { complete: pendingNight.id } })} />
+      </Card>}
       <DaySwitcher day={day} today={today} onMove={(n) => setDay((d) => addDays(d, n))} onToday={() => setDay(today)} />
       <View onLayout={(e) => (pagerY.current = e.nativeEvent.layout.y)}>
         <Pager
@@ -58,6 +83,7 @@ export default function Today() {
                 agenda={agenda}
                 showMonth={months}
                 onJumpToCheckIn={jumpToCheckIn}
+                onGuideLayout={o === 0 ? (step, y) => { guideOffsets.current[step] = y; } : undefined}
                 onCheckInLayout={o === 0 ? (y) => (checkInY.current = y) : undefined}
               />
             </View>
@@ -88,7 +114,7 @@ function DaySwitcher({ day, today, onMove, onToday }: { day: ISODate; today: ISO
         )}
       </View>
       <Pressable onPress={() => onMove(1)} hitSlop={10} accessibilityLabel="Next day" style={{ padding: 4 }}>
-        <Ionicons name="chevron-forward" size={18} color={t.muted} />
+        <GuideMark step={1} /><Ionicons name="chevron-forward" size={18} color={t.muted} />
       </Pressable>
     </View>
   );
@@ -104,6 +130,7 @@ function DayPage({
   agenda,
   showMonth,
   onJumpToCheckIn,
+  onGuideLayout,
   onCheckInLayout,
 }: {
   date: ISODate;
@@ -111,6 +138,7 @@ function DayPage({
   agenda: Agenda;
   showMonth: boolean;
   onJumpToCheckIn: () => void;
+  onGuideLayout?: (step: number, y: number) => void;
   onCheckInLayout?: (y: number) => void;
 }) {
   const t = useTheme();
@@ -172,7 +200,7 @@ function DayPage({
           accessibilityLabel={isToday ? 'Go to how are you today' : 'Go to the check-in of this day'}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 16, opacity: pressed ? 0.8 : 1 })}
         >
-          <Ionicons name={loggedExtras.length || log?.energy ? 'checkmark-circle' : 'happy-outline'} size={20} color={loggedExtras.length || log?.energy ? ct.success : ct.accent} />
+          <GuideMark step={4} /><Ionicons name={loggedExtras.length || log?.energy ? 'checkmark-circle' : 'happy-outline'} size={20} color={loggedExtras.length || log?.energy ? ct.success : ct.accent} />
           <Text style={{ flex: 1, color: ct.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>
             {loggedExtras.length ? `Logged: ${loggedExtras.join(', ')}` : isToday ? 'How are you today?' : 'How were you this day?'}
           </Text>
@@ -182,13 +210,13 @@ function DayPage({
       ) : null}
 
       {/* ---------- Cycle ring ---------- */}
-      {ring ? (
+      {settings.male ? null : ring ? (
         <Card plain tint={t.phase.period}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={{ flex: 1, color: ct.text, fontSize: 17, fontWeight: '800' }}>{isToday ? 'Your cycle' : `Your cycle · ${label}`}</Text>
-            <HelpButton {...help.ring} highlight={isToday && !settings.seenRingHelp} onOpen={() => useStore.getState().updateSettings({ seenRingHelp: true })} />
+            <View><GuideMark step={3} /><HelpButton {...help.ring} highlight={isToday && !settings.seenRingHelp} onOpen={() => useStore.getState().updateSettings({ seenRingHelp: true })} /></View>
           </View>
-          <CycleRing model={ring} onPressCenter={() => router.push(`/phase?phase=${ring.days[ring.today - 1]?.phase ?? phase}`)} />
+          <View><GuideMark step={2} /><CycleRing model={ring} onPressCenter={() => router.push(`/phase?phase=${ring.days[ring.today - 1]?.phase ?? phase}`)} /></View>
           {nextLine ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
               <Ionicons name={isToday ? 'water' : 'information-circle-outline'} size={16} color={isToday ? t.phase.period : t.muted} />
@@ -226,7 +254,9 @@ function DayPage({
 
       {/* ---------- 7 days from this day ---------- */}
       {/* Starts at today and opens on the day you swiped to */}
-      <WeekCard key={date} start={today} focus={date} today={today} items={agenda.items} info={cycle.info} next={next} showFertile={settings.modules.fertility && !hormonal} showWorkouts={settings.tabs.workout} />
+      <View onLayout={e => onGuideLayout?.(5, e.nativeEvent.layout.y)}>
+        <WeekCard key={date} start={today} focus={date} today={today} items={agenda.items} info={cycle.calendarInfo} next={next} showFertile={settings.modules.fertility && !hormonal} showWorkouts={settings.tabs.workout} />
+      </View>
 
       {settings.tabs.food ? <CalorieCard date={date} compact /> : null}
 
@@ -251,7 +281,9 @@ function DayPage({
       ) : null}
 
       {/* ---------- Plans of this day ---------- */}
-      <SectionLabel>{isToday ? "Today's plan" : `Plans · ${label}`}</SectionLabel>
+      <View onLayout={e => onGuideLayout?.(6, e.nativeEvent.layout.y)}>
+        <SectionLabel>{isToday ? "Today's plan" : `Plans · ${label}`}</SectionLabel>
+      </View>
       <Card>
         {dayItems.length === 0 ? <Body muted>Nothing planned.</Body> : null}
         {dayItems.map((i) =>
@@ -293,8 +325,8 @@ function DayPage({
           <HelpButton {...help.calendar} />
         </View>
         <WeekdayHeader />
-        <MonthGrid month={startOfMonth(date)} info={cycle.info} today={today} selected={isToday ? undefined : date} size={36} dotsFor={agenda.count} onSelect={(d: ISODate) => router.push(`/day/${d}`)} />
-        {!hormonal ? (
+        <MonthGrid month={startOfMonth(date)} info={cycle.calendarInfo} today={today} selected={isToday ? undefined : date} size={36} dotsFor={agenda.count} onSelect={(d: ISODate) => router.push(`/day/${d}`)} />
+        {!settings.male && !hormonal ? (
           <>
             <Divider />
             <View style={{ flexDirection: 'row' }}>
@@ -325,6 +357,7 @@ function QuickAction({ icon, label, onPress }: { icon: React.ComponentProps<type
   const t = useTheme();
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 14, backgroundColor: t.accentSoft, opacity: pressed ? 0.8 : 1 })}>
+      {label === 'Event' && <GuideMark step={6} />}
       <Ionicons name={icon} size={20} color={t.accent} />
       <Text style={{ color: t.accent, fontSize: 12, fontWeight: '700' }}>{label}</Text>
     </Pressable>

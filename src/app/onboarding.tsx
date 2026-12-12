@@ -26,18 +26,28 @@ export default function Onboarding() {
   const ct = useCardTheme();
   const t0 = today();
   const onboarded = useStore((s) => s.settings.onboarded);
+  const male = useStore(state => !!state.settings.male);
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState<CycleMode>('natural');
   const [lastPill, setLastPill] = useState<ISODate | undefined>();
   const [lastPeriod, setLastPeriod] = useState<ISODate | undefined>();
   const [periodDays, setPeriodDays] = useState(5);
-  const [tabs, setTabs] = useState<Record<TabKey, boolean>>({ calendar: true, health: true, workout: true, food: true, reminders: true, sleep: true, insights: true });
+  const [tabs, setTabs] = useState<Record<TabKey, boolean>>({ calendar: true, health: !male, workout: true, food: true, reminders: true, sleep: true, insights: true });
   const [goals, setGoals] = useState<Goal[]>([]);
-  const [nutrition, setNutrition] = useState<NutritionProfile>(DEFAULT_PROFILE);
+  const [nutrition, setNutrition] = useState<NutritionProfile>({ ...DEFAULT_PROFILE, sex: male ? 'male' : 'female' });
   const [wantsPlan, setWantsPlan] = useState(true);
   const guideDone = useStore((s) => s.guide.done);
   const lang = useStore((s) => s.settings.language);
-  const STEPS = tabs.food ? 5 : 4;
+  const STEPS = (tabs.food ? 5 : 4) - (male ? 2 : 0);
+  const page = male && step > 0 ? step + 2 : step;
+  function chooseProfile(selected: boolean) {
+    useStore.getState().updateSettings({ male: selected });
+    setTabs({ ...tabs, health: !selected });
+    setNutrition({ ...nutrition, sex: selected ? 'male' : 'female', lutealFlex: false });
+    setMode('natural');
+    setLastPeriod(undefined);
+    setLastPill(undefined);
+  }
 
   const startGuide = () => {
     useStore.getState().startGuide();
@@ -59,6 +69,8 @@ export default function Onboarding() {
     st.updateSettings({
       onboarded: true,
       mode,
+      calendarShowCycle: !male,
+      periodReminder: !male && st.settings.periodReminder,
       lastPillDate: mode === 'postPill' ? lastPill : undefined,
       tabs,
       goals: goals.length ? goals : ['general'],
@@ -88,12 +100,16 @@ export default function Onboarding() {
           <Chip key={l.id} label={l.label} selected={(lang ?? 'en') === l.id} onPress={() => useStore.getState().updateSettings({ language: l.id })} />
         ))}
       </ChipRow>
-      <Text style={{ fontSize: 44 }}>🌸</Text>
+      <ChipRow>
+        <Chip label="Cycle tracking" selected={!male} onPress={() => chooseProfile(false)} />
+        <Chip label="Male" selected={male} onPress={() => chooseProfile(true)} />
+      </ChipRow>
+      {male && <Body>Cycle steps will be skipped.</Body>}
       <Text style={{ color: t.text, fontSize: 34, fontWeight: '800', letterSpacing: -0.5 }}>{guideDone ? "Let's set up your tracker" : 'Welcome to AllTrack'}</Text>
       <Body muted style={{ fontSize: 17, lineHeight: 24 }}>
         {guideDone
           ? 'The practice data is gone. A few quick questions and AllTrack is ready for your own data.'
-          : 'Your cycle, calendar, reminders, workouts and food in one calm place, with tips backed by research.'}
+          : male ? 'Your calendar, workouts, sleep and meals in one place.' : 'Your cycle, calendar, reminders, workouts and food in one calm place, with tips backed by research.'}
       </Body>
       <Card>
         <Row icon="flash-outline" title="Under a minute a day" subtitle="Tap, don't type. The app suggests what to log." />
@@ -168,7 +184,7 @@ export default function Onboarding() {
             ['insights', 'analytics-outline', 'Insights'],
             ['reminders', 'alarm-outline', 'Reminders, pills & supplements'],
           ] as const
-        ).map(([k, icon, label]) => (
+        ).filter(([key]) => !male || key !== 'health').map(([k, icon, label]) => (
           <Row key={k} icon={icon} title={label} right={<Switch value={tabs[k]} onValueChange={(v) => setTabs({ ...tabs, [k]: v })} trackColor={{ true: ct.accent }} thumbColor="#fff" />} />
         ))}
       </Card>
@@ -200,7 +216,7 @@ export default function Onboarding() {
   // Already set up (e.g. opened via an old link): go straight to the app.
   if (onboarded && step === 0) return <Redirect href="/" />;
 
-  const canNext = (step !== 1 || mode !== 'postPill' || !!lastPill) && (step !== 4 || !wantsPlan || isProfileValid(nutrition));
+  const canNext = (page !== 1 || mode !== 'postPill' || !!lastPill) && (page !== 4 || !wantsPlan || isProfileValid(nutrition));
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
@@ -210,8 +226,8 @@ export default function Onboarding() {
           <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? t.accent : t.border }} />
         ))}
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        {pages[step]}
+      <ScrollView key={page} contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        {pages[page]}
       </ScrollView>
       <View style={{ padding: 20, gap: 10 }}>
         {step === 0 && !guideDone ? (
@@ -222,7 +238,7 @@ export default function Onboarding() {
           </>
         ) : (
           <Button
-            label={step === STEPS - 1 ? 'Start using AllTrack' : step === 0 ? 'Set up my tracker' : step === 2 && !lastPeriod ? 'Skip' : 'Continue'}
+            label={step === STEPS - 1 ? 'Start using AllTrack' : step === 0 ? 'Set up my tracker' : page === 2 && !lastPeriod ? 'Skip' : 'Continue'}
             onPress={() => (step === STEPS - 1 ? finish() : canNext && setStep(step + 1))}
             style={{ opacity: canNext ? 1 : 0.5 }}
           />

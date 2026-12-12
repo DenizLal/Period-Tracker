@@ -125,14 +125,19 @@ export default function Settings() {
         />
       </Card>
 
+      <Card>
+        <Toggle icon="person-outline" title="Male" subtitle="Skip cycle steps and hide cycle tracking" value={!!s.male}
+          onChange={male => updateSettings({ male, tabs: { ...s.tabs, health: !male }, calendarShowCycle: !male, periodReminder: false })} />
+      </Card>
       <SectionLabel>Bottom bar</SectionLabel>
       <Card>
         <Body muted>{'Choose which sections appear on the bar. "Today" is always there.'}</Body>
-        {TAB_ROWS.map((r) => (
+        {TAB_ROWS.filter(row => !s.male || row.key !== 'health').map((r) => (
           <Toggle key={r.key} icon={r.icon} title={r.title} value={s.tabs[r.key]} onChange={(v) => setTab(r.key, v)} />
         ))}
       </Card>
 
+      {!s.male && <>
       <SectionLabel>My cycle</SectionLabel>
       <Card>
         {MODES.map((m) => (
@@ -166,11 +171,14 @@ export default function Settings() {
         />
       </Card>
 
+      </>}
       <SectionLabel>What I want to track</SectionLabel>
       <Card>
         <Body muted>Switched-off options disappear from the check-in.</Body>
+        {!s.male && <>
         <Toggle icon="flower-outline" title="Fertile window" subtitle="Estimated fertile days on the calendar" value={s.modules.fertility} onChange={(v) => updateModules({ fertility: v })} />
         <Toggle icon="flask-outline" title="Ovulation (LH) tests" subtitle="Confirms ovulation and sharpens predictions" value={s.modules.lhTests} onChange={(v) => updateModules({ lhTests: v })} />
+        </>}
         <Toggle icon="thermometer-outline" title="Morning temperature" value={s.modules.temperature} onChange={(v) => updateModules({ temperature: v })} />
         <Toggle icon="heart-outline" title="Sex" value={s.modules.sexLog} onChange={(v) => updateModules({ sexLog: v })} />
       </Card>
@@ -178,7 +186,7 @@ export default function Settings() {
       <SectionLabel>Reminders</SectionLabel>
       <Card>
         <Toggle icon="create-outline" title="Daily check-in" subtitle={`Every day at ${formatTime(s.checkInTime)}`} value={s.checkInReminder} onChange={(v) => withNotifications(() => updateSettings({ checkInReminder: v }))} />
-        <Toggle icon="water-outline" title="Period coming" subtitle="2 days before your predicted window" value={s.periodReminder} onChange={(v) => withNotifications(() => updateSettings({ periodReminder: v }))} />
+        {!s.male && <Toggle icon="water-outline" title="Period coming" subtitle="2 days before your predicted window" value={s.periodReminder} onChange={(v) => withNotifications(() => updateSettings({ periodReminder: v }))} />}
         <Divider />
         <TimeField label="Check-in reminder time" value={s.checkInTime} onChange={(v) => updateSettings({ checkInTime: v })} />
         <Divider />
