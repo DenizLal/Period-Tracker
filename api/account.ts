@@ -1,5 +1,6 @@
 import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { backupPrefix, datesFor, validDate } from '../server/backups';
 import { account, cookie, derive, lifetime, matches, owner, ticket, username } from '../server/accounts';
 
 const credentialPath = (name: string) => 'credentials/' + derive('user:' + name).toString('hex') + '.bin';
@@ -56,7 +57,11 @@ export default {
     const path = 'diaries/' + derive('path:' + name).toString('hex') + '.bin';
     try {
       if (request.method === 'GET') {
-        const result = await get(path, { access: 'private', useCache: false });
+        const day = url.searchParams.get('backup');
+        if (day === 'list') return reply({ name, dates: await datesFor(path) });
+        if (day !== null && !validDate(day)) return reply(null, 400);
+        const result = await get(day ? backupPrefix(path) + day : path, { access: 'private', useCache: false });
+        if (day && !result) return reply(null, 404);
         if (!result) return reply({ name, revision: null, data: null });
         if (!result.stream) return reply(null, 503);
         const bytes = Buffer.from(await new Response(result.stream).arrayBuffer());

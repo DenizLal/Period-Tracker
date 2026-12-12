@@ -26,6 +26,7 @@ export default function proxy(request: Request) {
   }
 
   const url = new URL(request.url);
+  if (url.pathname === '/api/weekly') return next({ headers });
   if (url.pathname !== '/api/account' && !account(request)) {
     headers.set('Content-Type', 'text/html; charset=utf-8');
     headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");

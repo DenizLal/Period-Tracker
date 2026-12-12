@@ -92,16 +92,30 @@ export const cloudStorage = {
 
 export function downloadDiary() {
   if (!latest) return;
-  const diary = parseDiary(latest);
+  exportDiary(latest, new Date().toISOString().slice(0, 10));
+}
+
+export async function weeklyBackups(day = 'list'): Promise<string[]> {
+  const response = await fetch('/api/account?backup=' + encodeURIComponent(day), { cache: 'no-store' });
+  if (!response.ok) throw new Error();
+  const result = await response.json();
+  if (result.name !== useAccount.getState().name) throw new Error();
+  if (day === 'list') return result.dates;
+  exportDiary(result.data, day);
+  return [];
+}
+
+function exportDiary(text: string, day: string) {
+  const diary = parseDiary(text);
   if (diary.state.guide?.active) {
-    if (!diary.state.guideBackup) return;
+    if (!diary.state.guideBackup) throw new Error('No diary before tour');
     diary.state = diary.state.guideBackup;
   }
   const name = useAccount.getState().name;
   const backup = { format: 'alltrack-1', name, exportedAt: new Date().toISOString(), diary };
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
-  link.download = 'AllTrack-' + name + '-' + backup.exportedAt.slice(0, 10) + '.json';
+  link.download = 'AllTrack-' + name + '-' + day + '.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
