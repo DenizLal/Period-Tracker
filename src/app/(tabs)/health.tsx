@@ -33,9 +33,9 @@ export default function Health() {
         <Body muted>{onPeriod ? 'Tap a flow level each day. When there is no more bleeding, simply stop logging.' : 'Tap when your period starts. AllTrack works out the rest.'}</Body>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {onPeriod ? (
-            <Button label="Log flow" icon="water" style={{ flex: 1 }} onPress={() => router.push(`/day/${today}`)} />
+            <Button label="Log flow" icon="water" guideStep={12} style={{ flex: 1 }} onPress={() => router.push(`/day/${today}`)} />
           ) : (
-            <Button label="Period started today" icon="water" style={{ flex: 1 }} onPress={() => updateLog(today, { flow: 'medium' })} />
+            <Button label="Period started today" icon="water" guideStep={12} style={{ flex: 1 }} onPress={() => updateLog(today, { flow: 'medium' })} />
           )}
         </View>
         <Text style={{ color: ct.muted, fontSize: 12 }}>For another day, tap it in your cycle calendar below.</Text>
@@ -44,7 +44,7 @@ export default function Health() {
       {!hormonal ? (
         <>
           <SectionLabel>Cycle calendar</SectionLabel>
-          <CycleCalendar today={today} info={cycle.info} />
+          <CycleCalendar today={today} info={cycle.calendarInfo} />
         </>
       ) : null}
 

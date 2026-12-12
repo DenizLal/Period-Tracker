@@ -31,6 +31,7 @@ function details(w: Workout): string {
 
 export default function WorkoutScreen() {
   const ct = useCardTheme();
+  const male = useStore(state => state.settings.male);
   const { today, todayInfo } = useCycle();
   const workouts = useStore((s) => s.workouts);
   const goals = useStore((s) => s.settings.goals);
@@ -52,9 +53,9 @@ export default function WorkoutScreen() {
       {!workouts.some(w => w.date === today && w.done) && <Button kind="soft" icon={log?.restDay ? 'checkmark-circle' : 'ellipse-outline'} label="Rest day" onPress={() => useStore.getState().updateLog(today, {restDay: !log?.restDay})} />}
       <Card>
         <Row icon="sparkles" iconColor={ct.success} title={`Today: ${s.title}`} subtitle={s.detail} />
-        <Text style={{ color: ct.muted, fontSize: 12 }}>Based on your energy and pain today. Feel strong? Go for it, in any phase.</Text>
+        <Text style={{ color: ct.muted, fontSize: 12 }}>{male ? 'Based on your energy and pain today.' : 'Based on your energy and pain today. Feel strong? Go for it, in any phase.'}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button label="Log workout" icon="add" style={{ flex: 1 }} onPress={() => router.push(`/new-workout?date=${today}`)} />
+          <Button guideStep={9} label="Log workout" icon="add" style={{ flex: 1 }} onPress={() => router.push(`/new-workout?date=${today}`)} />
           <Button kind="soft" label="Plan" icon="calendar-outline" style={{ flex: 1 }} onPress={() => router.push(`/new-workout?date=${addDays(today, 1)}`)} />
         </View>
       </Card>

@@ -54,7 +54,7 @@ export default function Insights() {
     ['Symptom trends', 'Energy', keys.find((k) => k.startsWith('Symptom ·'))],
     ['Sleep analysis', 'Sleep duration', 'Sleep quality'],
     ['Activity and workouts', 'Workout minutes', 'Energy'],
-    ['Cycle patterns', 'Bleeding', 'Pain'],
+    ...(store.settings.male ? [] : [['Cycle patterns', 'Bleeding', 'Pain']]),
     ['Lifestyle correlations', 'Water', 'Energy'],
     ['Symptom co-occurrence', ...keys.filter((k) => k.startsWith('Symptom ·')).slice(0, 2)],
     ['Potential triggers', keys.find((k) => k.startsWith('Food ·')), keys.find((k) => k.startsWith('Symptom ·'))],

@@ -1,3 +1,4 @@
+import { GuideMark } from '../../ui/GuideMark';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
@@ -56,7 +57,7 @@ export default function Reminders() {
       <Header
         subtitle="Pills, supplements & more"
         title="Reminders"
-        right={<IconButton icon="add" label="New reminder" onPress={() => add(filter === 'all' ? '' : `?kind=${filter}`)} />}
+        right={<View><GuideMark step={11} /><IconButton icon="add" label="New reminder" onPress={() => add(filter === 'all' ? '' : `?kind=${filter}`)} /></View>}
       />
 
       <View style={{ flexDirection: 'row', gap: 8 }}>

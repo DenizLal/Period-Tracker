@@ -154,7 +154,7 @@ function confidenceFor(u: number): Prediction['confidence'] {
  * Predicts upcoming periods as ranges (Bull 2019: cycles vary, so a single
  * date would be falsely precise). Returns [] for hormonal mode or no data.
  */
-export function predictPeriods(input: CycleInput, count = 3): Prediction[] {
+export function predictPeriods(input: CycleInput, count = 3, rollForward = true): Prediction[] {
   if (input.mode === 'hormonal') return [];
   const p = naturalPeriods(input);
   const last = p[p.length - 1];
@@ -181,7 +181,7 @@ export function predictPeriods(input: CycleInput, count = 3): Prediction[] {
   }
 
   // Already past the whole window: the period is late, so it's expected any day now.
-  if (first.latest < input.today) {
+  if (rollForward && first.latest < input.today) {
     likely = input.today;
     first = { earliest: input.today, likely, latest: addDays(input.today, u), confidence: 'low', basedOnOvulation: false };
   }
@@ -211,6 +211,7 @@ export function daysLate(input: CycleInput): number {
 /** Precomputed context so that phase lookups for a whole month are cheap. */
 export type CycleContext = {
   input: CycleInput;
+  originalWindow?: { start: ISODate; end: ISODate };
   starts: { date: ISODate; predicted: boolean; end: ISODate }[];
   cycleLength: number;
   lutealLength: number;
@@ -218,6 +219,7 @@ export type CycleContext = {
 
 export function buildContext(input: CycleInput): CycleContext {
   const p = sortPeriods(input.periods);
+  const original = predictPeriods(input, 1, false)[0];
   const periodLen = averagePeriodLength(p);
   const starts = p.map((x) => ({
     date: x.start,
@@ -229,10 +231,18 @@ export function buildContext(input: CycleInput): CycleContext {
   }
   return {
     input,
+    originalWindow: original && { start: original.likely, end: addDays(original.likely, periodLen - 1) },
     starts,
     cycleLength: averageCycleLength(naturalPeriods(input)),
     lutealLength: averageLutealLength(naturalPeriods(input), input.ovulationDates),
   };
+}
+
+export function calendarDayInfo(ctx: CycleContext, date: ISODate): DayInfo {
+  const info = dayInfo(ctx, date);
+  const window = ctx.originalWindow;
+  if (!window || date < window.start || date > window.end || info.phase === 'period') return info;
+  return { phase: 'period', predicted: true };
 }
 
 export function dayInfo(ctx: CycleContext, date: ISODate): DayInfo {

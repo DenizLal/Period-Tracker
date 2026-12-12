@@ -152,8 +152,9 @@ export function CheckIn({ date, phase, compact }: { date: ISODate; phase?: Phase
     </Group>
   );
 
+  const male = useStore(state => state.settings.male);
   const onPeriod = phase === 'period' || !!log.flow;
-  const ordered = onPeriod ? [flow, pain, energy, mood, symptoms] : [energy, mood, flow, symptoms, pain];
+  const ordered = male ? [energy, mood, symptoms, pain] : onPeriod ? [flow, pain, energy, mood, symptoms] : [energy, mood, flow, symptoms, pain];
   const groups = compact ? ordered.slice(0, 3) : ordered;
 
   const extras: React.ReactNode[] = [];
@@ -180,7 +181,7 @@ export function CheckIn({ date, phase, compact }: { date: ISODate; phase?: Phase
         </Group>,
       );
     }
-    if (modules.lhTests) {
+    if (!male && modules.lhTests) {
       extras.push(
         <Group key="lh" label="Ovulation (LH) test">
           <ChipRow>

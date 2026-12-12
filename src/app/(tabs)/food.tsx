@@ -1,7 +1,8 @@
+import { GuideMark } from '../../ui/GuideMark';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../ui/Text';
 import { tipsFor } from '../../lib/tips';
 import { useCycle } from '../../state/useCycle';
@@ -22,6 +23,9 @@ const SLOTS: { key: Meal['slot']; label: string; icon: React.ComponentProps<type
 export default function Food() {
   const t = useTheme();
   const ct = useCardTheme();
+  const scroll = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const guiding = useStore(s => s.guide.active && s.guide.step === 10);
+  const male = useStore(state => state.settings.male);
   const { today, todayInfo } = useCycle();
   const meals = useStore((s) => s.meals).filter((m) => m.date === today);
   const water = useStore((s) => s.logs[today]?.water ?? 0);
@@ -29,7 +33,7 @@ export default function Food() {
   const removeMeal = useStore((s) => s.removeMeal);
 
   return (
-    <Screen>
+    <Screen scrollRef={scroll}>
       <Header subtitle="Today" title="Food" />
 
       <CalorieCard date={today} />
@@ -50,14 +54,17 @@ export default function Food() {
       {SLOTS.map((slot) => {
         const items = meals.filter((m) => m.slot === slot.key);
         return (
-          <Card key={slot.key}>
+          <View key={slot.key} onLayout={guiding && slot.key === 'breakfast' ? event => {
+            scroll.current?.scrollTo({ y: event.nativeEvent.layout.y - 16, animated: false });
+          } : undefined}>
+          <Card>
             <Row
               icon={slot.icon}
               title={slot.label}
               subtitle={items.length ? `${items.reduce((a, m) => a + (m.kcal ?? 0), 0)} kcal` : 'Nothing logged'}
               right={
                 <Pressable onPress={() => router.push(`/new-meal?date=${today}&slot=${slot.key}`)} hitSlop={8} accessibilityLabel={`Add ${slot.label}`}>
-                  <Ionicons name="add-circle" size={28} color={ct.accent} />
+                  <GuideMark step={10} /><Ionicons name="add-circle" size={28} color={ct.accent} />
                 </Pressable>
               }
             />
@@ -78,13 +85,14 @@ export default function Food() {
               </View>
             ))}
           </Card>
+          </View>
         );
       })}
 
       <SectionLabel>Shopping list</SectionLabel>
       <Checklist list="shopping" placeholder="Add an item and press Enter" suggestions={['Spinach', 'Lentils', 'Eggs', 'Greek yogurt', 'Oats', 'Salmon', 'Bananas', 'Nuts']} />
 
-      <TipsButton tips={tipsFor('food', todayInfo.phase)} title="Food tips for this phase" />
+      {!male && <TipsButton tips={tipsFor('food', todayInfo.phase)} title="Food tips for this phase" />}
 
       <Card>
         <Row icon="barcode-outline" title="Barcode scanner, food database & recipes" subtitle="The full food tracker (like Yazio) is planned for a later version." />

@@ -146,13 +146,13 @@ export function DayCell({
     const c = info.phase === 'period' || info.phase === 'fertile' || info.phase === 'ovulation' ? (look.orb ? look.orb[0] : t.phase[info.phase]) : t.text;
     return (
       <View style={{ flex: 1, alignItems: 'center', paddingVertical: 1, opacity: dimmed ? 0 : 1 }}>
-        <Text style={{ color: isToday ? t.accent : c, fontSize: 9, fontWeight: isToday || info.phase === 'period' ? '800' : '500', textDecorationLine: isToday ? 'underline' : 'none' }}>{fromISO(date).getDate()}</Text>
+        <Text style={{ color: isToday ? t.accent : c, fontSize: 9, opacity: info.phase === 'period' && info.predicted ? 0.6 : 1, fontWeight: isToday || info.phase === 'period' ? '800' : '500', textDecorationLine: isToday ? 'underline' : 'none' }}>{fromISO(date).getDate()}</Text>
       </View>
     );
   }
 
   return (
-    <Pressable onPress={onPress} style={{ flex: 1, alignItems: 'center', paddingVertical: small ? 1 : 3, opacity: dimmed ? 0.35 : 1 }} accessibilityLabel={fromISO(date).toDateString()}>
+    <Pressable onPress={onPress} style={{ flex: 1, alignItems: 'center', paddingVertical: small ? 1 : 3, opacity: dimmed ? 0.35 : 1 }} accessibilityLabel={fromISO(date).toDateString() + (info.phase === 'period' && info.predicted ? ' · Predicted period · unconfirmed' : '')}>
       <View
         style={{
           width: d,
@@ -160,7 +160,7 @@ export function DayCell({
           borderRadius: d / 2,
           backgroundColor: orbBg ?? look.bg,
           borderWidth: bw,
-          borderStyle: look.dashed && !selected ? 'dashed' : 'solid',
+          borderStyle: look.dashed ? 'dashed' : 'solid',
           borderColor: border ?? 'transparent',
           alignItems: 'center',
           justifyContent: 'center',

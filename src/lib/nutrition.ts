@@ -57,6 +57,13 @@ export const MIN_KCAL: Record<Sex, number> = { female: 1200, male: 1500 };
 /** ~7,700 kcal per kg of body weight change: a rough rule of thumb. */
 const KCAL_PER_KG = 7700;
 
+export function weeklyLoss(text: string) {
+  const clean = text.trim().replace(',', '.');
+  if (!/^(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)$/.test(clean)) return 0;
+  const amount = Number(clean);
+  return amount > 0 && amount <= 1 ? amount : 0;
+}
+
 export function computePlan(p: NutritionProfile): NutritionPlan {
   const base = bmr(p);
   const tdee = base * ACTIVITY[p.activity].factor;

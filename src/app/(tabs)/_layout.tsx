@@ -1,8 +1,9 @@
+import { GuideMark } from '../../ui/GuideMark';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import React from 'react';
-import { Text, ScrollView, Pressable, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import type { ColorValue, TextStyle } from 'react-native';
 import { tr } from '../../i18n';
 import { useStore } from '../../state/store';
@@ -12,13 +13,23 @@ import { useTheme } from '../../ui/theme';
 
 function icon(name: IconName, focusedName: IconName) {
   return function TabIcon({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) {
-    return <Ionicons name={focused ? focusedName : name} color={color as string} size={size} />;
+    const index = ({ sunny: 0, calendar: 7, analytics: 14 } as Record<string, number>)[focusedName];
+    return <View><Ionicons name={focused ? focusedName : name} color={color as string} size={size} />
+      {index !== undefined && <GuideMark step={index} />}
+    </View>;
   };
 }
 
 export default function TabsLayout() {
   const t = useTheme();
   const {width} = useWindowDimensions();
+  const tabScroll = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const step = useStore(s => s.guide.active ? s.guide.step : -1);
+  React.useEffect(() => {
+    if (step < 0) return;
+    if ([11, 13, 14].includes(step)) tabScroll.current?.scrollToEnd({ animated: false });
+    else tabScroll.current?.scrollTo({ x: 0, animated: false });
+  }, [step, width]);
   const onboarded = useStore((s) => s.settings.onboarded);
   const tabs = useStore((s) => s.settings.tabs);
   // Re-render all tabs when the date format changes.
@@ -35,7 +46,7 @@ export default function TabsLayout() {
     <Tabs
       key={`${dateOrder}-${themeId}-${lang}`}
       tabBar={width / (1 + Object.values(tabs).filter(Boolean).length) < 52 ? ({state,descriptors,emitter,navigateToTab,insets}) => (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0, backgroundColor:t.tabBg}} contentContainerStyle={{paddingBottom:insets.bottom}}>
+        <ScrollView ref={tabScroll} horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0, backgroundColor:t.tabBg}} contentContainerStyle={{paddingBottom:insets.bottom}}>
           {state.routes.map((route,i)=>{
             if (route.name !== 'index' && !tabs[route.name as keyof typeof tabs]) return null;
             const options=descriptors[route.key].options;

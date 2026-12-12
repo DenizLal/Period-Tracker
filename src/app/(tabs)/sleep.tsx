@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import { addDays, formatNumeric, today } from '../../lib/dates';
-import { bedtimeStats, durations, milestones, SleepSession, timestamp, validSession } from '../../lib/sleep';
+import { bedtimeStats, startNight, wakeDate, finishNight, durations, milestones, SleepSession, timestamp, validSession } from '../../lib/sleep';
 import { uid, useStore } from '../../state/store';
 import { Body, Button, Card, Chip, ChipRow, Header, Screen, SectionLabel } from '../../ui/components';
 import { TimeField } from '../../ui/TimeField';
@@ -28,8 +29,16 @@ export default function Sleep() {
   const [error, setError] = useState(false);
   const [pendingDelete, confirmDelete] = useState<string>();
   const [days, setDays] = useState(7);
+  const pending = sessions.find(session => session.pending);
+  const { complete } = useLocalSearchParams<{ complete?: string }>();
+  useEffect(() => {
+    if (complete && pending?.id === complete) {
+      open(pending);
+      router.setParams({ complete: undefined });
+    }
+  }, [complete, pending]);
   const start = addDays(today(), 1 - days);
-  const history = sessions.slice().sort((a, b) => b.date.localeCompare(a.date));
+  const history = sessions.filter(session => !session.pending).sort((a, b) => b.date.localeCompare(a.date));
   const recent = history.filter((s) => s.date >= start && s.date <= today());
   const bedtime = bedtimeStats(recent);
   const previous = bedtimeStats(history.filter((s) => s.date < start && s.date >= addDays(start, -days)));
@@ -63,11 +72,18 @@ export default function Sleep() {
         Date.parse(s.asleep) < Date.parse(other.wake) &&
         Date.parse(other.asleep) < Date.parse(s.wake),
     );
-    if (overlaps || !validSession(s)) {
+    const finished = finishNight(s);
+    if (!finished || overlaps || !validSession(s)) {
       setError(true);
       return;
     }
-    saveSession(s);
+    if (!entry.pending && !s.nap && s.bed && !s.asleep && !s.wake && !s.rise) {
+      if (pending) {
+        setError(true);
+        return;
+      }
+      saveSession({ ...s, pending: true, date: wakeDate(s.bed) });
+    } else saveSession(finished);
     edit(null);
   }
   function field(label: string, value: string, change: (v: string) => void, placeholder?: string) {
@@ -90,8 +106,10 @@ export default function Sleep() {
       <Header title="Sleep" />
       {entry ? (
         <Card>
+          {entry.pending ? <Body>Complete your sleep with the time you fell asleep, wake-up time and sleep quality.</Body> : <>
           <DateField label="Log date" value={entry.date} onChange={(date) => edit({ ...entry, date })} />
           <Chip label="Nap" selected={entry.nap} onPress={() => edit({ ...entry, nap: !entry.nap })} />
+          </>}
           <Chip label="UTC offsets" selected={offsets} onPress={() => setOffsets(!offsets)} />
           {milestones.map((k) => {
             if (offsets)
@@ -99,7 +117,7 @@ export default function Sleep() {
             const value = entry[k];
             const date =
               value?.slice(0, 10) ||
-              (!entry.nap && (k === 'bed' || k === 'asleep') ? addDays(entry.date, -1) : entry.date);
+              (entry.pending && k === 'asleep' && entry.bed ? entry.bed.slice(0, 10) : !entry.nap && (k === 'bed' || k === 'asleep') ? addDays(entry.date, -1) : entry.date);
             return (
               <React.Fragment key={k}>
                 <TimeField
@@ -107,7 +125,12 @@ export default function Sleep() {
                   value={value?.slice(11, 16)}
                   defaultValue={k === 'bed' || k === 'asleep' ? '22:00' : '07:00'}
                   onClear={() => edit({ ...entry, [k]: undefined })}
-                  onChange={(time) => edit({ ...entry, [k]: date + 'T' + time })}
+                  onChange={(time) => {
+                    const sleepDate = entry.pending && k === 'asleep' && entry.bed
+                      ? addDays(entry.bed.slice(0, 10), time < entry.bed.slice(11, 16) ? 1 : 0)
+                      : date;
+                    edit({ ...entry, [k]: sleepDate + 'T' + time });
+                  }}
                 />
                 {value && (
                   <DateField value={date} onChange={(d) => edit({ ...entry, [k]: d + 'T' + value.slice(11, 16) })} />
@@ -134,12 +157,26 @@ export default function Sleep() {
           {(['dreams', 'symptoms', 'notes'] as const).map((k) =>
             field(labels[k], entry[k] ?? '', (v) => edit({ ...entry, [k]: v })),
           )}
-          {error && <Body>Check the dates, time order and awakening durations.</Body>}
+          {error && entry.pending && (!entry.asleep || !entry.wake || !entry.quality) && <Body>Enter both sleep times and select sleep quality.</Body>}
+          {error && pending && !entry.pending && entry.bed && !entry.asleep && !entry.wake ? <Body>Complete your previous night first.</Body> : error && <Body>Check the dates, time order and awakening durations.</Body>}
           <Button label="Save" onPress={save} />
           <Button kind="plain" label="Cancel" onPress={() => edit(null)} />
         </Card>
       ) : (
-        <Button label="Log sleep" icon="moon-outline" onPress={() => open(blank())} />
+        <>
+          {pending ? <Card>
+            <Body>Bedtime</Body>
+            <Body>{pending.bed && formatNumeric(pending.bed.slice(0, 10)) + ' · ' + pending.bed.slice(11, 16)}</Body>
+            <Button guideStep={13} label="Complete sleep" icon="moon-outline" onPress={() => open(pending)} />
+            <Chip label={pendingDelete === pending.id ? 'Confirm deletion' : 'Delete'} onPress={() => {
+              if (pendingDelete === pending.id) deleteSession(pending.id);
+              else confirmDelete(pending.id);
+            }} />
+          </Card> : <Button guideStep={13} label="Going to bed now" icon="moon-outline" onPress={() => {
+            if (!useStore.getState().sessions.some(item => item.pending)) saveSession(startNight(uid(), new Date()));
+          }} />}
+          <Button kind="soft" label="Log sleep" icon="moon-outline" onPress={() => open(blank())} />
+        </>
       )}
       <SectionLabel>Sleep goal</SectionLabel>
       <ChipRow>

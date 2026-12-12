@@ -5,6 +5,7 @@ import { Linking, Platform, Pressable, ScrollView, StyleProp, StyleSheet, TextSt
 import { Text } from './Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Tip } from '../lib/tips';
+import { GuideMark } from './GuideMark';
 import { useStore } from '../state/store';
 import { EVIDENCE_LABEL } from '../lib/tips';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -186,7 +187,7 @@ export function ChipRow({ children }: { children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
 }
 
-export function Button({ label, onPress, kind = 'primary', icon, style }: { label: string; onPress: () => void; kind?: 'primary' | 'soft' | 'plain'; icon?: IconName; style?: StyleProp<ViewStyle> }) {
+export function Button({ guideStep, label, onPress, kind = 'primary', icon, style }: { guideStep?: number; label: string; onPress: () => void; kind?: 'primary' | 'soft' | 'plain'; icon?: IconName; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const bg = kind === 'primary' ? t.accent : kind === 'soft' ? t.accentSoft : 'transparent';
   const fg = kind === 'primary' ? t.onAccent : t.accent;
@@ -202,6 +203,7 @@ export function Button({ label, onPress, kind = 'primary', icon, style }: { labe
         style,
       ]}
     >
+      {guideStep !== undefined && <GuideMark step={guideStep} />}
       {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: fg, fontSize: 16, fontWeight: '700', flexShrink: 1 }}>
         {label}

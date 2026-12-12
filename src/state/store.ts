@@ -109,6 +109,7 @@ export type Supplement = { id: string; name: string; time: string };
 
 export type Settings = {
   onboarded: boolean;
+  male?: boolean;
   customMoods: string[];
   customSymptoms: string[];
   customWorkoutTypes: string[];
@@ -202,7 +203,7 @@ export type Guide = { active: boolean; step: number; done: boolean; /** Panel fo
 
 /** What the tour watches to see whether the user tried a step. */
 export function guideMetrics(s: Pick<UserData, 'logs' | 'events' | 'workouts' | 'meals'>): GuideMetrics {
-  return { moods: s.logs[today()]?.mood?.length ?? 0, events: s.events.length, workouts: s.workouts.length, meals: s.meals.length };
+  return { moods: s.logs[today()]?.mood?.length ?? 0, events: s.events.filter(item => item.date === today()).length, workouts: s.workouts.filter(item => item.date === today()).length, meals: s.meals.length };
 }
 
 type UserData = {
@@ -346,8 +347,8 @@ export const useStore = create<State & Actions>()(
         set((s) => ({
           // Keep the user's real data safe if the tour is replayed later.
           guideBackup: s.settings.onboarded ? { sessions: s.sessions, settings: s.settings, logs: s.logs, events: s.events, workouts: s.workouts, meals: s.meals, reminders: s.reminders, todos: s.todos, shopping: s.shopping } : undefined,
-          ...practiceData(),
-          settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme, language: s.settings.language, onboarded: true, nutrition: PRACTICE_NUTRITION },
+          ...practiceData(s.settings.male),
+          settings: { ...DEFAULT_SETTINGS, male: s.settings.male, tabs: { ...DEFAULT_SETTINGS.tabs, health: !s.settings.male }, calendarShowCycle: !s.settings.male, periodReminder: !s.settings.male && DEFAULT_SETTINGS.periodReminder, dateOrder: s.settings.dateOrder, theme: s.settings.theme, language: s.settings.language, onboarded: true, nutrition: s.settings.male ? { ...PRACTICE_NUTRITION, sex: 'male' } : PRACTICE_NUTRITION },
           guide: { active: true, step: 0, done: false, baseline: undefined },
         })),
       setGuideStep: (step) => set((s) => ({ guide: { ...s.guide, step, minimized: false, baseline: guideMetrics(s) } })),
@@ -355,7 +356,7 @@ export const useStore = create<State & Actions>()(
       finishGuide: () =>
         set((s) => ({
           // Practice data is thrown away; real data comes back, or setup starts fresh.
-          ...(s.guideBackup ?? { ...initial, settings: { ...DEFAULT_SETTINGS, dateOrder: s.settings.dateOrder, theme: s.settings.theme, language: s.settings.language } }),
+          ...(s.guideBackup ?? { ...initial, settings: { ...DEFAULT_SETTINGS, male: s.settings.male, tabs: { ...DEFAULT_SETTINGS.tabs, health: !s.settings.male }, calendarShowCycle: !s.settings.male, periodReminder: !s.settings.male && DEFAULT_SETTINGS.periodReminder, dateOrder: s.settings.dateOrder, theme: s.settings.theme, language: s.settings.language } }),
           ...(s.guideBackup && { settings: { ...s.guideBackup.settings, tabs: { ...DEFAULT_SETTINGS.tabs, ...s.guideBackup.settings.tabs } } }),
           sessions: s.guideBackup?.sessions ?? [],
           guideBackup: undefined,
@@ -409,10 +410,10 @@ export function pillReminder(time = '09:00'): Reminder {
 const PRACTICE_NUTRITION: NutritionProfile = { sex: 'female', age: 30, heightCm: 168, weightKg: 68, activity: 'light', goal: 'lose', pace: 0.5, addExercise: true, lutealFlex: true };
 
 /** Realistic practice data for the guided tour. Deleted when the tour ends. */
-function practiceData(): Omit<State, 'settings' | 'guide'> {
+function practiceData(male = false): Omit<State, 'settings' | 'guide'> {
   const t = today();
   const logs: Record<ISODate, DayLog> = {};
-  for (const start of [-79, -51, -22]) {
+  for (const start of male ? [] : [-79, -51, -22]) {
     const s = addDays(t, start);
     // Only one heavy day in total, so the tour doesn't show a heavy-bleeding warning.
     const flows: Flow[] = ['medium', start === -22 ? 'heavy' : 'medium', 'medium', 'light', 'spotting'];
