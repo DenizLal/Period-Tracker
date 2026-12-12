@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { accountRequest, cloudEnabled, downloadDiary, flush, restore, useAccount } from '../state/cloud';
+import { accountRequest, cloudEnabled, downloadDiary, flush, restore, useAccount, weeklyBackups } from '../state/cloud';
 import { Body, Button, Card, Chip, ChipRow } from './components';
 import { Field } from './Modal';
 import { Text } from './Text';
@@ -24,6 +24,7 @@ export function Account({ setup = false }: { setup?: boolean }) {
   const [guest, setGuest] = useState('');
   const [message, setMessage] = useState('');
   const [open, setOpen] = useState(false);
+  const [dates, setDates] = useState<string[] | null>(null);
   const theme = useTheme();
   if (!cloudEnabled || !name) return null;
 
@@ -67,8 +68,13 @@ export function Account({ setup = false }: { setup?: boolean }) {
     <ChipRow>
       {!setup && <Chip label="Export backup" onPress={downloadDiary} />}
       <Chip label="Restore backup" onPress={upload} />
+      <Chip label="Weekly backups" onPress={() => dates ? setDates(null) : weeklyBackups().then(setDates).catch(() => setMessage('Could not load backups. Try again.'))} />
       <Chip label="Sign out" onPress={logout} />
     </ChipRow>
+    {dates && <>
+      <Body>{dates.length ? 'Download a saved diary. Use Restore backup to replace your current diary with the file.' : 'No backups yet. Synced diaries are backed up on Mondays.'}</Body>
+      <ChipRow>{dates.map(day => <Chip key={day} label={day} onPress={() => weeklyBackups(day).catch(() => setMessage('Could not download this backup.'))} />)}</ChipRow>
+    </>}
     {old && <Button kind="soft" label="Import previous device data" onPress={() => restore(old, true).catch(() => setMessage('Check the backup file and username.'))} />}
     {name === 'alltrack' && <>
       <Button kind="plain" label="Invite a tester" onPress={() => {setOpen(!open); setMessage('');}} />

@@ -14,4 +14,8 @@ The UTF-8 envelope contains `format` equal to `alltrack-1`, normalized `name`, I
 
 ## Hosting
 
-The Vercel web build enables EXPO_PUBLIC_ACCOUNT_SYNC. The server requires ALLTRACK_PASSWORD, ALLTRACK_SECRET and a private Blob store with BLOB_READ_WRITE_TOKEN. Keep the original ALLTRACK_SECRET safe. It derives storage paths, credential hashes and diary encryption keys. Changing or losing it without a migration makes existing accounts and diaries inaccessible. Server-side encryption allows the server to decrypt records. The service stores the latest revision only. Export regularly and monitor hosting quotas.
+The Vercel web build enables EXPO_PUBLIC_ACCOUNT_SYNC. The server requires ALLTRACK_PASSWORD, ALLTRACK_SECRET, CRON_SECRET and a private Blob store with BLOB_READ_WRITE_TOKEN. Keep the original ALLTRACK_SECRET safe. It derives storage paths, credential hashes and diary encryption keys. Changing or losing it without a migration makes existing accounts and diaries inaccessible. Server-side encryption allows the server to decrypt records.
+
+Vercel Cron calls /api/weekly on Mondays during the 03:00 UTC hour. It copies each synced diary in full, including all dates, into private storage in the same store. Only the four latest successful snapshots per diary are retained. The job skips previously copied diaries on a same-day retry. Check Vercel logs for failures (HTTP 503) and rerun the job from the Cron dashboard if needed. No external calendar data or credentials are copied.
+
+In Settings choose **Weekly backups** and select a date to download your copy. Export the current diary before using **Restore backup** to replace it. Keep an independent export in case the store or encryption key is lost.
