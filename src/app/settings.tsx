@@ -13,6 +13,8 @@ import { Field, ModalScreen } from '../ui/Modal';
 import { TimeField, formatTime } from '../ui/TimeField';
 import { GOALS, MODES, toggleGoal } from '../ui/options';
 import { ThemePicker } from '../ui/ThemePicker';
+import { Account } from '../ui/Account';
+import { cloudEnabled } from '../state/cloud';
 import { CalendarSyncSettings } from '../ui/CalendarSyncSettings';
 import { DateField } from '../ui/DateField';
 import { THEMES, useCardTheme, useTheme } from '../ui/theme';
@@ -20,7 +22,10 @@ import { addDays, formatNumeric, today } from '../lib/dates';
 
 /** Alert-based confirm on phones; runs directly on web, where Alert has no buttons. */
 function confirm(title: string, message: string, label: string, action: () => void) {
-  if (Platform.OS === 'web') return action();
+  if (Platform.OS === 'web') {
+    if (window.confirm(title + '\n' + message)) action();
+    return;
+  }
   alert(title, message, [
     { text: 'Cancel', style: 'cancel' },
     { text: label, style: 'destructive', onPress: action },
@@ -62,6 +67,7 @@ export default function Settings() {
 
   return (
     <ModalScreen title="Settings">
+      <Account />
       {/* Appearance: folded away until you tap it */}
       <Card>
         <Row
@@ -257,7 +263,7 @@ export default function Settings() {
             if (res.success) updateSettings({ faceIdLock: true });
           }}
         />
-        <Body muted>Your data is stored only on this phone. No ads, no tracking. Encrypted cloud backup comes in a later version.</Body>
+        <Body muted>{cloudEnabled ? 'Your diary syncs to encrypted storage in Frankfurt. Exported files contain readable personal data. Keep them private.' : 'Your data is stored only on this phone. No ads, no tracking. Encrypted cloud backup comes in a later version.'}</Body>
       </Card>
 
       <SectionLabel>Data</SectionLabel>

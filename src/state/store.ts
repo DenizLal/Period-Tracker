@@ -1,4 +1,5 @@
 import type { SleepSession } from '../lib/sleep';
+import { cloudEnabled, cloudStorage } from './cloud';
 import { Reminder, doneKey, pruneDone } from '../lib/reminders';
 import { Lang, isLang } from '../i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -364,7 +365,7 @@ export const useStore = create<State & Actions>()(
     }),
     {
       name: STORAGE_KEY,
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => cloudEnabled ? cloudStorage : AsyncStorage),
       version: 1,
       // Fill in settings added in newer versions so existing users get sensible defaults.
       merge: (persisted, current) => {

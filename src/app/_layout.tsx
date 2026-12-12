@@ -20,6 +20,7 @@ import { useStore } from '../state/store';
 import { useCycle } from '../state/useCycle';
 import { Button } from '../ui/components';
 import { GuideOverlay } from '../ui/GuideOverlay';
+import { SyncNotice } from '../ui/Account';
 import { useTheme } from '../ui/theme';
 
 /** True once saved data has been loaded from the phone. */
@@ -101,13 +102,14 @@ export default function RootLayout() {
   const lang = useStore((s) => s.settings.language ?? 'en');
   setDateOrder(useStore((s) => s.settings.dateOrder), lang);
   setLanguage(lang);
-  if (!hydrated || !fontsLoaded) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (!hydrated || !fontsLoaded) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><SyncNotice /></View>;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       <LockGate>
         <ReminderSync />
+        <SyncNotice />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />

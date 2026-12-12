@@ -14,6 +14,8 @@ import { Backdrop, Body, Button, Card, Chip, ChipRow, Row } from '../ui/componen
 import { DateField } from '../ui/DateField';
 import { GOALS, MODES } from '../ui/options';
 import { ThemePicker } from '../ui/ThemePicker';
+import { Account } from '../ui/Account';
+import { cloudEnabled } from '../state/cloud';
 import { DEFAULT_PROFILE, NutritionForm, isProfileValid } from '../ui/NutritionForm';
 import { useCardTheme, useTheme } from '../ui/theme';
 import type { NutritionProfile } from '../lib/nutrition';
@@ -96,8 +98,9 @@ export default function Onboarding() {
       <Card>
         <Row icon="flash-outline" title="Under a minute a day" subtitle="Tap, don't type. The app suggests what to log." />
         <Row icon="school-outline" title="Honest science" subtitle="Every tip shows how strong the evidence is." />
-        <Row icon="lock-closed-outline" title="Private" subtitle="Your data stays on your phone. No ads." />
+        <Row icon="lock-closed-outline" title="Private" subtitle={cloudEnabled ? "Your diary syncs to encrypted storage in Frankfurt." : "Your data stays on your phone. No ads."} />
       </Card>
+      <Account setup />
     </View>,
 
     // 1. Cycle mode
