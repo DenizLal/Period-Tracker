@@ -1,4 +1,14 @@
-# AllTrack web test accounts
+# AllTrack test accounts
+
+## Mobile testing
+
+Use the same AllTrack username and password on iOS, Android and the website. Expo credentials are separate. The native app stores a seven-day session in Expo SecureStore. Use Settings to sign out before handing the device to another tester. Sign-out removes the local session and requests cancellation of scheduled reminders. Calendar entries already copied to the phone remain there.
+
+An internet connection is required. Wait for **Synced** in Settings before closing the app. Unsaved changes are held in memory and can be lost when the OS stops the app. Return to the app from the background to check for a newer revision. Use the website for invitations, downloads and restores. Older phone-only diaries remain in the previous local storage key and are not automatically imported.
+
+Calendar permissions, phone event links and biometric lock settings are device-specific. A calendar event created in AllTrack syncs as part of the diary. Enabling calendar access on another phone requires a separate opt-in.
+
+## Website
 
 Sign in as `alltrack` and choose **Invite a tester** on the welcome screen or in Settings. Give each tester a separate username. Save each generated password in a password manager before leaving the screen. The site cannot show it again. There is no self-service password reset. The person issuing the invitation sees the initial password. Use fictional data during testing.
 
