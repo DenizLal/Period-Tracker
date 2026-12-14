@@ -1,4 +1,4 @@
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { backupPrefix, datesFor, validDate } from '../server/backups';
 import { account, cookie, derive, lifetime, matches, owner, ticket, username, verifyTicket } from '../server/accounts';
@@ -36,6 +36,14 @@ function decrypt(name: string, bytes: Buffer) {
   return Buffer.concat([cipher.update(bytes.subarray(28)), cipher.final()]).toString('utf8');
 }
 
+// A compressed GET can return W/"hash" while Blob's write API uses the
+// original ETag. Accept existing clients' weak tags but never a wildcard.
+function revisionId(value: unknown) {
+  if (typeof value !== 'string') return;
+  const match = /^(?:(?:W\/)?"([a-zA-Z0-9-]{1,128})"|([a-zA-Z0-9-]{1,128}))$/.exec(value);
+  return match?.[1] ?? match?.[2];
+}
+
 export default {
   async fetch(request: Request) {
     if (!process.env.ALLTRACK_PASSWORD?.trim() || !process.env.ALLTRACK_SECRET) return reply(null, 503);
@@ -69,7 +77,9 @@ export default {
         if (!result) return reply({ name, revision: null, data: null });
         if (!result.stream) return reply(null, 503);
         const bytes = Buffer.from(await new Response(result.stream).arrayBuffer());
-        return reply({ name, revision: result.blob.etag, data: decrypt(name, bytes) });
+        const revision = revisionId(result.blob.etag);
+        if (!revision) return reply(null, 503);
+        return reply({ name, revision, data: decrypt(name, bytes) });
       }
       if (request.method !== 'POST' || request.headers.get('content-type') !== 'application/json') return reply(null, 400);
       const body = await request.json();
@@ -85,13 +95,21 @@ export default {
         return reply({ name: guest, password });
       }
       if (body.action !== 'save' || typeof body.data !== 'string' || body.data.length > 3000000) return reply(null, 400);
-      const revision = body.revision;
-      if (revision !== null && (typeof revision !== 'string' || !/^[a-zA-Z0-9"-]{1,128}$/.test(revision))) return reply(null, 400);
+      let ifMatch: string | undefined;
+      if (body.revision !== null) {
+        const requested = revisionId(body.revision);
+        if (!requested) return reply(null, 400);
+        const current = await head(path);
+        if (revisionId(current.etag) !== requested) return reply(null, 409);
+        // Keep the atomic condition even if another device saves after head().
+        ifMatch = current.etag;
+      }
       const saved = await put(path, encrypt(name, body.data), {
         access: 'private', addRandomSuffix: false, contentType: 'application/octet-stream',
-        ...(revision ? { ifMatch: revision } : { allowOverwrite: false }),
+        ...(ifMatch ? { ifMatch } : { allowOverwrite: false }),
       });
-      return reply({ revision: saved.etag });
+      const revision = revisionId(saved.etag);
+      return revision ? reply({ revision }) : reply(null, 503);
     } catch (error) {
       if (error instanceof BlobPreconditionFailedError || (error instanceof Error && /already exists/i.test(error.message))) {
         return reply(null, 409);

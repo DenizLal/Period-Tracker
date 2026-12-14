@@ -111,7 +111,7 @@ export default function RootLayout() {
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       <LockGate>
         <ReminderSync />
-        <SyncNotice />
+        <View style={{ backgroundColor: t.bg }}><SyncNotice /></View>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
