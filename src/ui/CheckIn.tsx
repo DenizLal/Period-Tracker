@@ -1,3 +1,4 @@
+import { checkInGroups } from './checkInGroups';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
@@ -154,8 +155,8 @@ export function CheckIn({ date, phase, compact }: { date: ISODate; phase?: Phase
 
   const male = useStore(state => state.settings.male);
   const onPeriod = phase === 'period' || !!log.flow;
-  const ordered = male ? [energy, mood, symptoms, pain] : onPeriod ? [flow, pain, energy, mood, symptoms] : [energy, mood, flow, symptoms, pain];
-  const groups = compact ? ordered.slice(0, 3) : ordered;
+  const sections = { energy, mood, symptoms, pain, flow };
+  const groups = checkInGroups(!!male, onPeriod, !!compact).map(key => sections[key]);
 
   const extras: React.ReactNode[] = [];
   if (!compact) {

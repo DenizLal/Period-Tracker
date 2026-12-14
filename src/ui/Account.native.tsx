@@ -68,7 +68,7 @@ export function SyncNotice() {
   useEffect(() => {
     if (!name) return;
     const listener = AppState.addEventListener('change', state => {
-      if (state === 'background') void flush();
+      if (state === 'inactive' || state === 'background') void flush();
       if (state === 'active') {
         if (useAccount.getState().status === 'error') void flush();
         else void changedOnServer().then(changed => { if (changed) return reload(); }).catch(() => {});
@@ -76,6 +76,13 @@ export function SyncNotice() {
     });
     return () => listener.remove();
   }, [name]);
+  useEffect(() => {
+    if (status !== 'error') return;
+    const retry = setTimeout(() => {
+      if (AppState.currentState === 'active' && useAccount.getState().status === 'error') void flush();
+    }, 15000);
+    return () => clearTimeout(retry);
+  }, [status]);
   if (status === 'login') return <Login />;
   if (status === 'saved' || status === 'loading') return null;
   if (status === 'saving') return <Body>Saving…</Body>;
